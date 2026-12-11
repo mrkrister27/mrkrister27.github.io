@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Haas Effect (Precedence Effect) Psychoacoustic Lab</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            studio: {
+              bg: '#090d16',
+              panel: '#0f1623',
+              card: '#151e30',
+              border: '#24314a',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    input[type="range"].studio-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"].studio-slider::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid #334155;
+    }
+    input[type="range"].studio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      background: #38bdf8;
+      border: 2px solid #f8fafc;
+      margin-top: -6px;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+    }
+    input[type="range"].studio-slider::-moz-range-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid #334155;
+    }
+    input[type="range"].studio-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      background: #38bdf8;
+      border: 2px solid #f8fafc;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+    }
+  </style>
+</head>
+<body class="bg-studio-bg text-slate-100 font-sans h-screen w-screen overflow-hidden flex flex-col p-2.5 sm:p-3 gap-2.5 select-none">
+
+  <!-- Main Stage: Reflected 2D Psychoacoustic Regions Map -->
+  <section class="flex-1 min-h-0 bg-studio-panel border border-studio-border rounded-2xl p-2.5 flex flex-col gap-2 shadow-xl">
+    <div class="flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="regionNameBadge" class="px-2.5 py-0.5 rounded-md text-xs font-mono font-semibold border bg-rose-500/20 text-rose-300 border-rose-400/40">
+          Haas Effect Region (Left Leading)
+        </span>
+        <span id="graphCoordReadout" class="text-[11px] font-mono text-slate-300">
+          Δt = -15.0 ms • Left Leads (R Lagging) • R Ch = 0.0 dB
+        </span>
+      </div>
+
+      <!-- Quick Psychoacoustic Region Presets -->
+      <div class="flex flex-wrap items-center gap-1">
+        <button type="button" data-region-dt="-20" data-region-db="-4" class="region-preset-btn px-2 py-0.5 rounded-md bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/35 text-[10px] font-mono font-semibold text-rose-200 transition-colors cursor-pointer">
+          Haas L
+        </button>
+        <button type="button" data-region-dt="20" data-region-db="-4" class="region-preset-btn px-2 py-0.5 rounded-md bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/35 text-[10px] font-mono font-semibold text-rose-200 transition-colors cursor-pointer">
+          Haas R
+        </button>
+        <button type="button" data-region-dt="-18" data-region-db="7" class="region-preset-btn px-2 py-0.5 rounded-md bg-sky-500/15 hover:bg-sky-500/30 border border-sky-400/35 text-[10px] font-mono font-semibold text-sky-200 transition-colors cursor-pointer">
+          Image Shift
+        </button>
+        <button type="button" data-region-dt="50" data-region-db="-14" class="region-preset-btn px-2 py-0.5 rounded-md bg-lime-500/15 hover:bg-lime-500/30 border border-lime-400/35 text-[10px] font-mono font-semibold text-lime-200 transition-colors cursor-pointer">
+          Useful Refl.
+        </button>
+        <button type="button" data-region-dt="72" data-region-db="-1" class="region-preset-btn px-2 py-0.5 rounded-md bg-yellow-500/15 hover:bg-yellow-500/30 border border-yellow-400/35 text-[10px] font-mono font-semibold text-yellow-200 transition-colors cursor-pointer">
+          Echo
+        </button>
+        <button type="button" data-region-dt="-88" data-region-db="-15" class="region-preset-btn px-2 py-0.5 rounded-md bg-fuchsia-500/15 hover:bg-fuchsia-500/30 border border-fuchsia-400/35 text-[10px] font-mono font-semibold text-fuchsia-200 transition-colors cursor-pointer">
+          Reverb
+        </button>
+        <button type="button" data-region-dt="35" data-region-db="-27" class="region-preset-btn px-2 py-0.5 rounded-md bg-orange-500/15 hover:bg-orange-500/30 border border-orange-400/35 text-[10px] font-mono font-semibold text-orange-200 transition-colors cursor-pointer">
+          Masked
+        </button>
+      </div>
+    </div>
+
+    <!-- Interactive 2D Graph Canvas -->
+    <div id="graphCanvasContainer" class="flex-1 min-h-0 w-full rounded-xl overflow-hidden border border-slate-700/80 relative">
+      <canvas id="regionGraphCanvas" class="w-full h-full block cursor-crosshair"></canvas>
+    </div>
+  </section>
+
+  <!-- Bottom Control Deck (Fits 16:9 without scrolling) -->
+  <section class="shrink-0 grid grid-cols-1 md:grid-cols-12 gap-2.5">
+
+    <!-- Cell 1: Interaural Relative Delay -->
+    <div class="md:col-span-5 bg-studio-panel border border-studio-border rounded-2xl p-2.5 flex flex-col justify-between gap-1.5">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Relative Delay (Δt)</span>
+        <span id="delayReadout" class="text-xs font-mono font-bold text-sky-300 bg-sky-500/10 border border-sky-400/30 px-2 py-0.5 rounded-md">
+          -15.0 ms
+        </span>
+      </div>
+
+      <input id="delaySlider" type="range" min="-95.0" max="95.0" step="0.1" value="-15.0" class="studio-slider w-full" aria-label="Interaural Relative Delay" />
+
+      <div class="flex flex-wrap items-center justify-between gap-1">
+        <div class="flex items-center gap-1">
+          <button id="btnStepMinus5" type="button" class="px-2 py-1 rounded-lg bg-studio-card hover:bg-slate-800 border border-studio-border text-[10px] font-mono text-slate-200 cursor-pointer">-5</button>
+          <button id="btnStepMinus" type="button" class="px-2 py-1 rounded-lg bg-studio-card hover:bg-slate-800 border border-studio-border text-[10px] font-mono text-slate-200 cursor-pointer">-0.5</button>
+          <button id="btnMirrorLR" type="button" class="px-2 py-1 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/30 border border-indigo-400/35 text-[10px] font-mono font-semibold text-indigo-200 cursor-pointer">L ↔ R</button>
+          <button id="btnStepPlus" type="button" class="px-2 py-1 rounded-lg bg-studio-card hover:bg-slate-800 border border-studio-border text-[10px] font-mono text-slate-200 cursor-pointer">+0.5</button>
+          <button id="btnStepPlus5" type="button" class="px-2 py-1 rounded-lg bg-studio-card hover:bg-slate-800 border border-studio-border text-[10px] font-mono text-slate-200 cursor-pointer">+5</button>
+        </div>
+
+        <div class="flex items-center gap-1">
+          <button type="button" data-delay="-15" class="preset-btn px-1.5 py-1 rounded-lg bg-studio-card hover:bg-slate-800 border border-studio-border text-[10px] font-mono text-cyan-300 cursor-pointer">-15</button>
+          <button type="button" data-delay="0" class="preset-btn px-1.5 py-1 rounded-lg bg-studio-card hover:bg-slate-800 border border-studio-border text-[10px] font-mono text-slate-200 cursor-pointer">0 ms</button>
+          <button type="button" data-delay="15" class="preset-btn px-1.5 py-1 rounded-lg bg-studio-card hover:bg-slate-800 border border-studio-border text-[10px] font-mono text-amber-300 cursor-pointer">+15</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cell 2: Lagging Source Relative Volume (dB) -->
+    <div class="md:col-span-4 bg-studio-panel border border-studio-border rounded-2xl p-2.5 flex flex-col justify-between gap-1.5">
+      <div class="flex items-center justify-between gap-1.5">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 truncate">Lagging Level</span>
+          <span id="relDbTargetBadge" class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-amber-500/20 border border-amber-400/40 text-amber-300 truncate">
+            Target: Right Ch (0.0 dB)
+          </span>
+        </div>
+        <span id="relDbReadout" class="text-xs font-mono font-bold text-slate-100 bg-studio-card border border-studio-border px-2 py-0.5 rounded-md shrink-0">
+          0.0 dB
+        </span>
+      </div>
+
+      <input id="relDbSlider" type="range" min="-30.0" max="10.0" step="0.1" value="0.0" class="studio-slider w-full" aria-label="Lagging Channel Relative Volume" />
+
+      <div class="flex items-center justify-between gap-1">
+        <div class="flex items-center gap-1">
+          <button id="btnDbMinus" type="button" class="px-2 py-1 rounded-lg bg-studio-card hover:bg-slate-800 border border-studio-border text-[10px] font-mono text-slate-200 cursor-pointer">-1 dB</button>
+          <button id="btnDbReset" type="button" class="px-2 py-1 rounded-lg bg-studio-card hover:bg-slate-800 border border-studio-border text-[10px] font-mono text-slate-200 cursor-pointer">0.0 dB</button>
+          <button id="btnDbPlus" type="button" class="px-2 py-1 rounded-lg bg-studio-card hover:bg-slate-800 border border-studio-border text-[10px] font-mono text-slate-200 cursor-pointer">+1 dB</button>
+        </div>
+
+        <div class="flex items-center gap-1 text-[10px] font-mono">
+          <span id="badgeLevelL" class="px-1.5 py-0.5 rounded bg-cyan-500/15 border border-cyan-400/30 text-cyan-300">L: 0.0 dB</span>
+          <span id="badgeLevelR" class="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-400/30 text-amber-300">R: 0.0 dB</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cell 3: Compact Audio Source (Play + Sample Dropdown + Small Mute L/R) -->
+    <div class="md:col-span-3 bg-studio-panel border border-studio-border rounded-2xl p-2.5 flex flex-col justify-between gap-1.5">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Audio Source</span>
+        <span id="audioStatusDot" class="w-2 h-2 rounded-full bg-slate-600" title="Web Audio Engine Status"></span>
+      </div>
+
+      <select id="sampleSelect" aria-label="Sample Type" class="w-full rounded-xl bg-studio-card border border-studio-border px-2.5 py-1.5 text-xs font-medium text-slate-100 focus:outline-none focus:border-sky-400 cursor-pointer">
+        <option value="snare" selected>Acoustic Snare (280 ms)</option>
+        <option value="beat">Drum Beat Loop (112 BPM)</option>
+        <option value="rimshot">Rimshot / Tom (160 ms)</option>
+        <option value="hihat">Hi-Hat Shimmer (200 ms)</option>
+        <option value="click">3 ms Click (A/B)</option>
+      </select>
+
+      <div class="flex items-center gap-1.5">
+        <button id="btnPlaySource" type="button" class="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-400 hover:to-cyan-400 text-slate-950 font-bold text-xs shadow-md shadow-sky-500/20 active:scale-[0.99] transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+          <svg id="playIcon" class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
+            <path d="M8 5v14l11-7z"/>
+          </svg>
+          <span id="playSourceLabel">Play</span>
+        </button>
+        <button id="btnMuteL" type="button" class="px-2.5 py-2 rounded-xl bg-studio-card hover:bg-slate-800 border border-studio-border text-[11px] font-mono font-bold text-cyan-300 transition-all cursor-pointer">
+          Mute L
+        </button>
+        <button id="btnMuteR" type="button" class="px-2.5 py-2 rounded-xl bg-studio-card hover:bg-slate-800 border border-studio-border text-[11px] font-mono font-bold text-amber-300 transition-all cursor-pointer">
+          Mute R
+        </button>
+      </div>
+    </div>
+
+  </section>
+
+  <script>
+    // ============================================================================
+    // APPLICATION STATE & WEB AUDIO DSP GRAPH
+    // ============================================================================
+    const state = {
+      delayMs: -15.0,          // Negative = Left leads (Right lags); Positive = Right leads (Left lags)
+      relativeDb: 0.0,         // Level offset (-30.0 to +10.0 dB) applied to the lagging channel
+      selectedSample: 'snare', // 'snare' | 'rimshot' | 'hihat' | 'click' | 'beat'
+      muteL: false,
+      muteR: false,
+      isBeatPlaying: false,
+      lastHitTime: -1000,
+      isDraggingGraph: false,
+    };
+
+    const TEMPO_BPM = 112;
+    let audioCtx = null;
+    let dryBus = null;
+    let delayL = null;
+    let delayR = null;
+    let gainL = null;
+    let gainR = null;
+    let merger = null;
+    let limiterNode = null;
+    let noiseBuffer = null;
+    let beatTimerId = null;
+    let currentStep = 0;
+    let nextNoteTime = 0;
+
+    function dbToLinear(db) {
+      return Math.pow(10, db / 20);
+    }
+
+    /**
+     * Resolves Left and Right channel dB levels so that relativeDb always
+     * modifies whichever channel is lagging behind the leading arrival.
+     */
+    function getChannelLevelsDb() {
+      if (state.delayMs < 0) {
+        return { leftDb: 0.0, rightDb: state.relativeDb, laggingCh: 'R' };
+      } else if (state.delayMs > 0) {
+        return { leftDb: state.relativeDb, rightDb: 0.0, laggingCh: 'L' };
+      }
+      return { leftDb: 0.0, rightDb: 0.0, laggingCh: null };
+    }
+
+    /**
+     * Lazily initializes the Web Audio API stereo routing graph and noise buffer
+     * on first user interaction.
+     */
+    function initAudioGraph() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+
+        // Pre-render 1.5 seconds of white noise for snare wires and hi-hat transients
+        const bufferSize = Math.floor(audioCtx.sampleRate * 1.5);
+        noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const output = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          output[i] = Math.random() * 2 - 1;
+        }
+
+        // Headroom trim prevents digital clipping when lagging channel is boosted up to +10 dB
+        dryBus = audioCtx.createGain();
+        dryBus.gain.value = 0.30;
+
+        delayL = audioCtx.createDelay(0.5);
+        delayR = audioCtx.createDelay(0.5);
+
+        gainL = audioCtx.createGain();
+        gainR = audioCtx.createGain();
+
+        merger = audioCtx.createChannelMerger(2);
+
+        // Protective output limiter
+        limiterNode = audioCtx.createDynamicsCompressor();
+        limiterNode.threshold.value = -1.5;
+        limiterNode.knee.value = 3.0;
+        limiterNode.ratio.value = 12.0;
+        limiterNode.attack.value = 0.002;
+        limiterNode.release.value = 0.08;
+
+        // Stereo Signal Routing: dryBus -> [delayL -> gainL, delayR -> gainR] -> merger -> limiter -> out
+        dryBus.connect(delayL);
+        dryBus.connect(delayR);
+
+        delayL.connect(gainL);
+        delayR.connect(gainR);
+
+        gainL.connect(merger, 0, 0);
+        gainR.connect(merger, 0, 1);
+
+        merger.connect(limiterNode);
+        limiterNode.connect(audioCtx.destination);
+
+        applyDelayParameters(true);
+        updateRoutingMatrix();
+      }
+
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().then(updateAudioStatusUI);
+      } else {
+        updateAudioStatusUI();
+      }
+    }
+
+    /**
+     * Applies interaural delay time smoothly to the lagging channel.
+     */
+    function applyDelayParameters(immediate = false) {
+      if (!audioCtx) {
+        return;
+      }
+      const now = audioCtx.currentTime;
+      const delaySec = Math.abs(state.delayMs) / 1000.0;
+      const targetL = state.delayMs > 0 ? delaySec : 0.0;
+      const targetR = state.delayMs < 0 ? delaySec : 0.0;
+
+      if (immediate) {
+        delayL.delayTime.setValueAtTime(targetL, now);
+        delayR.delayTime.setValueAtTime(targetR, now);
+      } else {
+        delayL.delayTime.setTargetAtTime(targetL, now, 0.012);
+        delayR.delayTime.setTargetAtTime(targetR, now, 0.012);
+      }
+    }
+
+    /**
+     * Updates channel gains for Mute and lagging-channel relative dB.
+     */
+    function updateRoutingMatrix() {
+      if (!audioCtx) {
+        return;
+      }
+      const now = audioCtx.currentTime;
+      const { leftDb, rightDb } = getChannelLevelsDb();
+      const targetGainL = !state.muteL ? dbToLinear(leftDb) : 0.0;
+      const targetGainR = !state.muteR ? dbToLinear(rightDb) : 0.0;
+
+      gainL.gain.setTargetAtTime(targetGainL, now, 0.012);
+      gainR.gain.setTargetAtTime(targetGainR, now, 0.012);
+    }
+
+    /**
+     * Synthesizes a procedural drum or transient hit into dryBus at time `t`.
+     */
+    function scheduleDrumHit(instrument, time = null) {
+      initAudioGraph();
+      const t = time !== null ? time : audioCtx.currentTime;
+
+      if (instrument === 'snare') {
+        // 1. Pitched membrane body sweep (240 Hz -> 135 Hz)
+        const osc = audioCtx.createOscillator();
+        const oscGain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(240, t);
+        osc.frequency.exponentialRampToValueAtTime(135, t + 0.085);
+
+        oscGain.gain.setValueAtTime(0.001, t);
+        oscGain.gain.linearRampToValueAtTime(0.95, t + 0.003);
+        oscGain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+
+        osc.connect(oscGain);
+        oscGain.connect(dryBus);
+        osc.start(t);
+        osc.stop(t + 0.18);
+
+        // 2. Crisp stick attack transient
+        const stickOsc = audioCtx.createOscillator();
+        const stickGain = audioCtx.createGain();
+        stickOsc.type = 'sine';
+        stickOsc.frequency.setValueAtTime(1150, t);
+        stickOsc.frequency.exponentialRampToValueAtTime(280, t + 0.018);
+
+        stickGain.gain.setValueAtTime(0.8, t);
+        stickGain.gain.exponentialRampToValueAtTime(0.001, t + 0.022);
+
+        stickOsc.connect(stickGain);
+        stickGain.connect(dryBus);
+        stickOsc.start(t);
+        stickOsc.stop(t + 0.025);
+
+        // 3. Bandpass-filtered snare wire rattle
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = noiseBuffer;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(2200, t);
+        filter.Q.setValueAtTime(0.85, t);
+
+        const noiseGain = audioCtx.createGain();
+        noiseGain.gain.setValueAtTime(0.001, t);
+        noiseGain.gain.linearRampToValueAtTime(0.85, t + 0.004);
+        noiseGain.gain.exponentialRampToValueAtTime(0.001, t + 0.27);
+
+        noise.connect(filter);
+        filter.connect(noiseGain);
+        noiseGain.connect(dryBus);
+        noise.start(t);
+        noise.stop(t + 0.29);
+
+      } else if (instrument === 'kick') {
+        // Deep punchy kick drum for the 112 BPM beat loop
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(145, t);
+        osc.frequency.exponentialRampToValueAtTime(44, t + 0.09);
+
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(1.15, t + 0.004);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+
+        osc.connect(gain);
+        gain.connect(dryBus);
+        osc.start(t);
+        osc.stop(t + 0.28);
+
+      } else if (instrument === 'rimshot') {
+        // Tight resonant wood/shell rimshot
+        const osc1 = audioCtx.createOscillator();
+        const osc2 = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc1.type = 'triangle';
+        osc1.frequency.setValueAtTime(420, t);
+        osc1.frequency.exponentialRampToValueAtTime(210, t + 0.06);
+
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(1680, t);
+        osc2.frequency.exponentialRampToValueAtTime(780, t + 0.035);
+
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(0.95, t + 0.002);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+
+        osc1.connect(gain);
+        osc2.connect(gain);
+        gain.connect(dryBus);
+
+        osc1.start(t);
+        osc2.start(t);
+        osc1.stop(t + 0.16);
+        osc2.stop(t + 0.16);
+
+      } else if (instrument === 'hihat' || instrument === 'openhat') {
+        // High-pass metallic hi-hat shimmer
+        const dur = instrument === 'openhat' ? 0.26 : 0.085;
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = noiseBuffer;
+
+        const hp = audioCtx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.setValueAtTime(6800, t);
+
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(instrument === 'openhat' ? 0.52 : 0.45, t + 0.002);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+        noise.connect(hp);
+        hp.connect(gain);
+        gain.connect(dryBus);
+        noise.start(t);
+        noise.stop(t + dur + 0.02);
+
+      } else if (instrument === 'click') {
+        // Classic 3 ms broadband Dirac-like impulse for A/B comparison
+        const len = Math.max(1, Math.floor(audioCtx.sampleRate * 0.003));
+        const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          const env = Math.sin((Math.PI * i) / len);
+          ch[i] = (i === 0 ? 1.0 : (Math.random() * 1.4 - 0.7)) * env;
+        }
+
+        const src = audioCtx.createBufferSource();
+        src.buffer = buf;
+
+        const hp = audioCtx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.setValueAtTime(900, t);
+
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(1.1, t);
+
+        src.connect(hp);
+        hp.connect(gain);
+        gain.connect(dryBus);
+        src.start(t);
+      }
+
+      // Queue visual pulse synchronized to scheduled audio timestamp
+      const delayFromNowMs = Math.max(0, (t - audioCtx.currentTime) * 1000);
+      const triggerVisual = () => {
+        state.lastHitTime = performance.now();
+      };
+
+      if (delayFromNowMs <= 4) {
+        triggerVisual();
+      } else {
+        setTimeout(triggerVisual, delayFromNowMs);
+      }
+    }
+
+    /**
+     * Lookahead scheduler for the continuous 112 BPM drum beat loop.
+     */
+    function schedulerTick() {
+      if (!audioCtx || !state.isBeatPlaying) return;
+      const secondsPerBeat = 60.0 / TEMPO_BPM;
+      const stepDuration = secondsPerBeat / 4; // 16th-note resolution
+
+      while (nextNoteTime < audioCtx.currentTime + 0.1) {
+        const step = currentStep % 16;
+        if (step === 0 || step === 8 || step === 10) {
+          scheduleDrumHit('kick', nextNoteTime);
+        }
+        if (step === 4 || step === 12) {
+          scheduleDrumHit('snare', nextNoteTime);
+        }
+        if (step === 14) {
+          scheduleDrumHit('openhat', nextNoteTime);
+        } else if (step % 2 === 0) {
+          scheduleDrumHit('hihat', nextNoteTime);
+        }
+        nextNoteTime += stepDuration;
+        currentStep++;
+      }
+    }
+
+    function startBeatLoop() {
+      initAudioGraph();
+      if (state.isBeatPlaying) return;
+      state.isBeatPlaying = true;
+      currentStep = 0;
+      nextNoteTime = audioCtx.currentTime + 0.03;
+      schedulerTick();
+      beatTimerId = setInterval(schedulerTick, 25);
+      dom.playSourceLabel.textContent = 'Stop';
+      dom.playIcon.innerHTML = '<rect x="6" y="6" width="12" height="12" rx="1"/>';
+      dom.btnPlaySource.className = 'flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold text-xs shadow-md shadow-emerald-500/20 active:scale-[0.99] transition-all flex items-center justify-center gap-1.5 cursor-pointer';
+    }
+
+    function stopBeatLoop() {
+      state.isBeatPlaying = false;
+      if (beatTimerId !== null) {
+        clearInterval(beatTimerId);
+        beatTimerId = null;
+      }
+      dom.playSourceLabel.textContent = 'Play';
+      dom.playIcon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+      dom.btnPlaySource.className = 'flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-400 hover:to-cyan-400 text-slate-950 font-bold text-xs shadow-md shadow-sky-500/20 active:scale-[0.99] transition-all flex items-center justify-center gap-1.5 cursor-pointer';
+    }
+
+    function toggleBeatLoop() {
+      if (state.isBeatPlaying) {
+        stopBeatLoop();
+      } else {
+        startBeatLoop();
+      }
+    }
+
+    // ============================================================================
+    // DOM ELEMENT REFERENCES & UI SYNCHRONIZATION
+    // ============================================================================
+    const dom = {
+      delaySlider: document.getElementById('delaySlider'),
+      delayReadout: document.getElementById('delayReadout'),
+      btnStepMinus5: document.getElementById('btnStepMinus5'),
+      btnStepMinus: document.getElementById('btnStepMinus'),
+      btnStepPlus: document.getElementById('btnStepPlus'),
+      btnStepPlus5: document.getElementById('btnStepPlus5'),
+      btnMirrorLR: document.getElementById('btnMirrorLR'),
+      relDbSlider: document.getElementById('relDbSlider'),
+      relDbReadout: document.getElementById('relDbReadout'),
+      relDbTargetBadge: document.getElementById('relDbTargetBadge'),
+      btnDbMinus: document.getElementById('btnDbMinus'),
+      btnDbPlus: document.getElementById('btnDbPlus'),
+      btnDbReset: document.getElementById('btnDbReset'),
+      badgeLevelL: document.getElementById('badgeLevelL'),
+      badgeLevelR: document.getElementById('badgeLevelR'),
+      regionNameBadge: document.getElementById('regionNameBadge'),
+      graphCoordReadout: document.getElementById('graphCoordReadout'),
+      sampleSelect: document.getElementById('sampleSelect'),
+      btnPlaySource: document.getElementById('btnPlaySource'),
+      playIcon: document.getElementById('playIcon'),
+      playSourceLabel: document.getElementById('playSourceLabel'),
+      audioStatusDot: document.getElementById('audioStatusDot'),
+      btnMuteL: document.getElementById('btnMuteL'),
+      btnMuteR: document.getElementById('btnMuteR'),
+    };
+
+    function updateAudioStatusUI() {
+      if (audioCtx && audioCtx.state === 'running') {
+        dom.audioStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+      }
+    }
+
+    /**
+     * Classifies the current (delayMs, relativeDb) coordinate into one of the 6 regions
+     * from the reflected psychoacoustic chart.
+     */
+    function classifyPsychoacousticRegion(dt, db) {
+      const absDt = Math.abs(dt);
+      const sideText = dt < 0 ? 'Left Leading' : (dt > 0 ? 'Right Leading' : 'Centered');
+      const targetSide = dt < 0 ? 'Right' : (dt > 0 ? 'Left' : 'Both');
+
+      // 1. Masked Reflections: -30 dB to -24 dB across all time offsets
+      if (db < -24.0) {
+        return {
+          name: `Masked Reflections (${sideText})`,
+          badgeStyle: 'bg-orange-500/20 text-orange-300 border-orange-400/40',
+          bannerBg: 'bg-orange-500/10 border-orange-500/35',
+          desc: `At ${db.toFixed(1)} dB, the delayed ${targetSide} reflection falls below the auditory masking threshold and is masked by the louder leading sound.`
+        };
+      }
+
+      // 2. Image Shift: > +4 dB across all delays, OR <= 10 ms above -24 dB
+      if (db > 4.0 || absDt <= 10.0) {
+        return {
+          name: `Image Shift (${sideText})`,
+          badgeStyle: 'bg-sky-500/20 text-sky-300 border-sky-400/40',
+          bannerBg: 'bg-sky-500/10 border-sky-500/35',
+          desc: absDt <= 10.0
+            ? `Within 0–10 ms (${sideText}), interaural time difference (ITD) and level balance smoothly steer the fused phantom image across the stereo field.`
+            : `Boosting the lagging ${targetSide} channel above +4 dB (${db > 0 ? '+' : ''}${db.toFixed(1)} dB) overcomes the precedence effect and pulls the phantom image toward the lagging side.`
+        };
+      }
+
+      // 3. Haas Effect Region: 10 ms to 30 ms, -24 dB to +4 dB
+      if (absDt <= 30.0) {
+        return {
+          name: `Haas Effect Region (${sideText})`,
+          badgeStyle: 'bg-rose-500/20 text-rose-300 border-rose-400/40',
+          bannerBg: 'bg-rose-500/10 border-rose-500/35',
+          desc: `Classic Precedence Effect zone (10–30 ms): the ear fuses the leading ${dt < 0 ? 'Left' : 'Right'} arrival and delayed ${targetSide} reflection into a single image anchored to the leading ear, even if the lagging reflection is up to +4 dB louder.`
+        };
+      }
+
+      // Diagonal boundary between Useful Reflections and Echo from (41 ms, +4 dB) to (61 ms, -7 dB)
+      let echoThresholdDb = -7.0;
+      if (absDt < 41.0) {
+        echoThresholdDb = 4.1; // Above +4 dB is already Image Shift
+      } else if (absDt <= 61.0) {
+        const t = (absDt - 41.0) / (61.0 - 41.0);
+        echoThresholdDb = 4.0 + t * (-7.0 - 4.0);
+      }
+
+      // 4. Echo Region: above echo threshold curve, 41 ms to 95 ms
+      if (db >= echoThresholdDb) {
+        return {
+          name: `Echo (${sideText})`,
+          badgeStyle: 'bg-yellow-500/20 text-yellow-300 border-yellow-400/40',
+          bannerBg: 'bg-yellow-500/10 border-yellow-500/35',
+          desc: `Past the echo threshold (~41–61 ms at ${db > 0 ? '+' : ''}${db.toFixed(1)} dB), temporal fusion breaks down and the delayed ${targetSide} signal separates into a distinct second repetition.`
+        };
+      }
+
+      // 5. Reverberation Region: > 80 ms and -24 dB to -7 dB
+      if (absDt > 80.0) {
+        return {
+          name: `Reverberation (${sideText})`,
+          badgeStyle: 'bg-fuchsia-500/20 text-fuchsia-300 border-fuchsia-400/40',
+          bannerBg: 'bg-fuchsia-500/10 border-fuchsia-500/35',
+          desc: `Beyond 80 ms (27.2 m path difference) at attenuated levels (-24 to -7 dB), reflections contribute to late room reverberation and spacious decay rather than localized early imaging.`
+        };
+      }
+
+      // 6. Useful Reflections: 30 ms to 80 ms below the Echo threshold and above -24 dB
+      return {
+        name: `Useful Reflections (${sideText})`,
+        badgeStyle: 'bg-lime-500/20 text-lime-300 border-lime-400/40',
+        bannerBg: 'bg-lime-500/10 border-lime-500/35',
+        desc: `Between 30–80 ms below the echo threshold, attenuated ${targetSide} reflections add acoustic fullness, body, and room envelopment without causing a distracting discrete echo.`
+      };
+    }
+
+    function updateMetricsAndZone() {
+      const dt = state.delayMs;
+      const db = state.relativeDb;
+      const { leftDb, rightDb, laggingCh } = getChannelLevelsDb();
+      const fmtDb = (v) => `${v > 0 ? '+' : ''}${v.toFixed(1)} dB`;
+
+      dom.badgeLevelL.textContent = `L: ${fmtDb(leftDb)}`;
+      dom.badgeLevelR.textContent = `R: ${fmtDb(rightDb)}`;
+
+      if (dt === 0) {
+        dom.relDbTargetBadge.textContent = 'Target: None (0.0 ms)';
+        dom.relDbTargetBadge.className = 'px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-slate-800 border border-slate-600 text-slate-300';
+      } else if (dt < 0) {
+        dom.relDbTargetBadge.textContent = `Target: Right Ch (${fmtDb(rightDb)})`;
+        dom.relDbTargetBadge.className = 'px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-amber-500/20 border border-amber-400/40 text-amber-300';
+      } else {
+        dom.relDbTargetBadge.textContent = `Target: Left Ch (${fmtDb(leftDb)})`;
+        dom.relDbTargetBadge.className = 'px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-cyan-500/20 border border-cyan-400/40 text-cyan-300';
+      }
+
+      const dtSign = dt > 0 ? '+' : '';
+      const sideShort = dt < 0 ? 'Left Leads (R Lagging)' : (dt > 0 ? 'Right Leads (L Lagging)' : 'Center (0 ms)');
+      const targetSummary = laggingCh === 'R'
+        ? `R Ch = ${fmtDb(rightDb)}`
+        : (laggingCh === 'L' ? `L Ch = ${fmtDb(leftDb)}` : 'L & R = 0.0 dB');
+
+      const region = classifyPsychoacousticRegion(dt, db);
+      dom.regionNameBadge.className = `px-2.5 py-0.5 rounded-md text-xs font-mono font-semibold border ${region.badgeStyle}`;
+      dom.regionNameBadge.textContent = region.name;
+      dom.graphCoordReadout.textContent = `Δt = ${dtSign}${dt.toFixed(1)} ms • ${sideShort} • ${targetSummary}`;
+    }
+
+    function setDelayMs(newVal) {
+      const clamped = Math.max(-95.0, Math.min(95.0, Math.round(newVal * 10) / 10));
+      state.delayMs = Object.is(clamped, -0) ? 0 : clamped;
+      dom.delaySlider.value = state.delayMs.toFixed(1);
+      const sign = state.delayMs > 0 ? '+' : '';
+      dom.delayReadout.textContent = `${sign}${state.delayMs.toFixed(1)} ms`;
+      applyDelayParameters(false);
+      updateRoutingMatrix();
+      updateMetricsAndZone();
+    }
+
+    function setRelativeDb(newDb) {
+      const clamped = Math.max(-30.0, Math.min(10.0, Math.round(newDb * 10) / 10));
+      state.relativeDb = Object.is(clamped, -0) ? 0 : clamped;
+      dom.relDbSlider.value = state.relativeDb.toFixed(1);
+      const sign = state.relativeDb > 0 ? '+' : '';
+      dom.relDbReadout.textContent = `${sign}${state.relativeDb.toFixed(1)} dB`;
+      updateRoutingMatrix();
+      updateMetricsAndZone();
+    }
+
+    // ============================================================================
+    // EVENT LISTENERS
+    // ============================================================================
+    dom.delaySlider.addEventListener('input', (e) => setDelayMs(parseFloat(e.target.value)));
+    dom.btnStepMinus5.addEventListener('click', () => setDelayMs(state.delayMs - 5.0));
+    dom.btnStepMinus.addEventListener('click', () => setDelayMs(state.delayMs - 0.5));
+    dom.btnStepPlus.addEventListener('click', () => setDelayMs(state.delayMs + 0.5));
+    dom.btnStepPlus5.addEventListener('click', () => setDelayMs(state.delayMs + 5.0));
+    dom.btnMirrorLR.addEventListener('click', () => setDelayMs(-state.delayMs));
+
+    dom.relDbSlider.addEventListener('input', (e) => setRelativeDb(parseFloat(e.target.value)));
+    dom.btnDbMinus.addEventListener('click', () => setRelativeDb(state.relativeDb - 1.0));
+    dom.btnDbPlus.addEventListener('click', () => setRelativeDb(state.relativeDb + 1.0));
+    dom.btnDbReset.addEventListener('click', () => setRelativeDb(0.0));
+
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setDelayMs(parseFloat(btn.getAttribute('data-delay')));
+      });
+    });
+
+    document.querySelectorAll('.region-preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setDelayMs(parseFloat(btn.getAttribute('data-region-dt')));
+        setRelativeDb(parseFloat(btn.getAttribute('data-region-db')));
+        if (!state.isBeatPlaying && state.selectedSample !== 'beat') {
+          scheduleDrumHit(state.selectedSample);
+        }
+      });
+    });
+
+    function triggerAudioSource() {
+      if (state.selectedSample === 'beat') {
+        toggleBeatLoop();
+      } else {
+        scheduleDrumHit(state.selectedSample);
+      }
+    }
+
+    dom.sampleSelect.addEventListener('change', (e) => {
+      state.selectedSample = e.target.value;
+      if (state.selectedSample === 'beat') {
+        startBeatLoop();
+      } else {
+        if (state.isBeatPlaying) {
+          stopBeatLoop();
+        }
+        scheduleDrumHit(state.selectedSample);
+      }
+    });
+
+    dom.btnPlaySource.addEventListener('click', triggerAudioSource);
+
+    function syncMuteButtons() {
+      dom.btnMuteL.className = state.muteL
+        ? 'px-2.5 py-2 rounded-xl bg-rose-500/25 border border-rose-400 text-[11px] font-mono font-bold text-rose-200 transition-all cursor-pointer'
+        : 'px-2.5 py-2 rounded-xl bg-studio-card hover:bg-slate-800 border border-studio-border text-[11px] font-mono font-bold text-cyan-300 transition-all cursor-pointer';
+      dom.btnMuteL.textContent = state.muteL ? 'L Muted' : 'Mute L';
+
+      dom.btnMuteR.className = state.muteR
+        ? 'px-2.5 py-2 rounded-xl bg-rose-500/25 border border-rose-400 text-[11px] font-mono font-bold text-rose-200 transition-all cursor-pointer'
+        : 'px-2.5 py-2 rounded-xl bg-studio-card hover:bg-slate-800 border border-studio-border text-[11px] font-mono font-bold text-amber-300 transition-all cursor-pointer';
+      dom.btnMuteR.textContent = state.muteR ? 'R Muted' : 'Mute R';
+    }
+
+    dom.btnMuteL.addEventListener('click', () => {
+      state.muteL = !state.muteL;
+      syncMuteButtons();
+      updateRoutingMatrix();
+    });
+
+    dom.btnMuteR.addEventListener('click', () => {
+      state.muteR = !state.muteR;
+      syncMuteButtons();
+      updateRoutingMatrix();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && !['BUTTON', 'SELECT'].includes(document.activeElement.tagName)) {
+        e.preventDefault();
+        triggerAudioSource();
+      } else if (e.code === 'ArrowLeft') {
+        e.preventDefault();
+        setDelayMs(state.delayMs - (e.shiftKey ? 5.0 : 0.5));
+      } else if (e.code === 'ArrowRight') {
+        e.preventDefault();
+        setDelayMs(state.delayMs + (e.shiftKey ? 5.0 : 0.5));
+      } else if (e.code === 'ArrowUp') {
+        e.preventDefault();
+        setRelativeDb(state.relativeDb + (e.shiftKey ? 3.0 : 0.5));
+      } else if (e.code === 'ArrowDown') {
+        e.preventDefault();
+        setRelativeDb(state.relativeDb - (e.shiftKey ? 3.0 : 0.5));
+      }
+    });
+
+    // ============================================================================
+    // CANVAS SETUP & INTERACTIVE REFLECTED 2D PSYCHOACOUSTIC REGIONS GRAPH
+    // ============================================================================
+    const graphContainer = document.getElementById('graphCanvasContainer');
+    const graphCanvas = document.getElementById('regionGraphCanvas');
+    const gCtx = graphCanvas.getContext('2d');
+
+    function getGraphLayout(width, height) {
+      const padLeft = 24;
+      const padRight = 24;
+      const padTop = 22;
+      const padBottom = 34;
+      const plotW = Math.max(120, width - padLeft - padRight);
+      const plotH = Math.max(80, height - padTop - padBottom);
+      const centerX = padLeft + plotW / 2;
+      return { padLeft, padRight, padTop, padBottom, plotW, plotH, centerX };
+    }
+
+    function updateFromGraphPointer(clientX, clientY) {
+      const rect = graphCanvas.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      const { padLeft, padTop, plotW, plotH } = getGraphLayout(rect.width, rect.height);
+
+      const normX = Math.max(0, Math.min(1, (x - padLeft) / plotW));
+      const normY = Math.max(0, Math.min(1, (y - padTop) / plotH));
+
+      // X maps symmetrically across [-95 ms, +95 ms]; Y maps across [+10 dB, -30 dB]
+      const dt = -95.0 + normX * 190.0;
+      const db = 10.0 - normY * 40.0;
+
+      setDelayMs(dt);
+      setRelativeDb(db);
+    }
+
+    graphCanvas.addEventListener('mousedown', (e) => {
+      state.isDraggingGraph = true;
+      updateFromGraphPointer(e.clientX, e.clientY);
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (state.isDraggingGraph) {
+        updateFromGraphPointer(e.clientX, e.clientY);
+      }
+    });
+    window.addEventListener('mouseup', () => {
+      state.isDraggingGraph = false;
+    });
+
+    graphCanvas.addEventListener('touchstart', (e) => {
+      if (e.touches.length > 0) {
+        e.preventDefault();
+        state.isDraggingGraph = true;
+        updateFromGraphPointer(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: false });
+
+    graphCanvas.addEventListener('touchmove', (e) => {
+      if (state.isDraggingGraph && e.touches.length > 0) {
+        e.preventDefault();
+        updateFromGraphPointer(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: false });
+
+    graphCanvas.addEventListener('touchend', () => {
+      state.isDraggingGraph = false;
+    });
+
+    /**
+     * Renders the symmetrically reflected 2D Psychoacoustic Regions Graph:
+     * - Central Y-axis at 0 ms
+     * - Left side (-95 ms to 0 ms): Left Leading (dB changes Right Ch)
+     * - Right side (0 ms to +95 ms): Right Leading (dB changes Left Ch)
+     */
+    function renderPsychoacousticRegionGraph(now) {
+      const width = graphContainer.clientWidth;
+      const height = graphContainer.clientHeight;
+      gCtx.clearRect(0, 0, width, height);
+
+      // Clean white/light canvas card backdrop inside dark frame
+      gCtx.fillStyle = '#f8fafc';
+      gCtx.fillRect(0, 0, width, height);
+
+      const { padLeft, padTop, plotW, plotH, centerX } = getGraphLayout(width, height);
+      const minMs = -95.0;
+      const maxMs = 95.0;
+      const minDb = -30.0;
+      const maxDb = 10.0;
+
+      const msToX = (ms) => padLeft + ((ms - minMs) / (maxMs - minMs)) * plotW;
+      const dbToY = (db) => padTop + ((maxDb - db) / (maxDb - minDb)) * plotH;
+
+      // Top Left / Right Header Labels above the plot
+      const isCompact = width < 480;
+      gCtx.font = isCompact ? '700 9.5px "Inter", sans-serif' : '700 10.5px "Inter", sans-serif';
+      gCtx.textBaseline = 'middle';
+
+      gCtx.fillStyle = '#0e7490';
+      gCtx.textAlign = 'left';
+      gCtx.fillText(isCompact ? '← LEFT LEADS (dB → R Ch)' : '← LEFT LEADING (dB Changes Right Ch)', padLeft + 2, 13);
+
+      gCtx.fillStyle = '#b45309';
+      gCtx.textAlign = 'right';
+      gCtx.fillText(isCompact ? '(dB → L Ch) RIGHT LEADS →' : '(dB Changes Left Ch) RIGHT LEADING →', padLeft + plotW - 2, 13);
+
+      const drawPoly = (pts, fillHex) => {
+        gCtx.beginPath();
+        pts.forEach(([ms, db], i) => {
+          const px = msToX(ms);
+          const py = dbToY(db);
+          if (i === 0) gCtx.moveTo(px, py);
+          else gCtx.lineTo(px, py);
+        });
+        gCtx.closePath();
+        gCtx.fillStyle = fillHex;
+        gCtx.fill();
+        gCtx.strokeStyle = '#1e293b';
+        gCtx.lineWidth = 1.25;
+        gCtx.stroke();
+      };
+
+      // 1. Image Shift (Sky Blue: #87d7f8) - spans top +4..+10 dB and center -10..+10 ms
+      drawPoly([
+        [-95, 10], [95, 10], [95, 4], [10, 4],
+        [10, -24], [-10, -24], [-10, 4], [-95, 4]
+      ], '#87d7f8');
+
+      // 2. Haas Effect Region (Coral Red: #fa6e79) - Right Half (+10..+30 ms) & Left Half (-30..-10 ms)
+      drawPoly([
+        [10, 4], [30, 4], [30, -24], [10, -24]
+      ], '#fa6e79');
+      drawPoly([
+        [-30, 4], [-10, 4], [-10, -24], [-30, -24]
+      ], '#fa6e79');
+
+      // 3. Useful Reflections (Lime Green: #8dc63f) - Right Half & Mirrored Left Half
+      drawPoly([
+        [30, 4], [41, 4], [61, -7], [80, -7], [80, -24], [30, -24]
+      ], '#8dc63f');
+      drawPoly([
+        [-80, -7], [-61, -7], [-41, 4], [-30, 4], [-30, -24], [-80, -24]
+      ], '#8dc63f');
+
+      // 4. Echo (Bright Yellow: #fff200) - Right Half & Mirrored Left Half
+      drawPoly([
+        [41, 4], [95, 4], [95, -7], [61, -7]
+      ], '#fff200');
+      drawPoly([
+        [-95, 4], [-41, 4], [-61, -7], [-95, -7]
+      ], '#fff200');
+
+      // 5. Reverberation (Magenta: #c63b96) - Right Half (+80..+95 ms) & Mirrored Left Half (-95..-80 ms)
+      drawPoly([
+        [80, -7], [95, -7], [95, -24], [80, -24]
+      ], '#c63b96');
+      drawPoly([
+        [-95, -7], [-80, -7], [-80, -24], [-95, -24]
+      ], '#c63b96');
+
+      // 6. Masked Reflections (Amber Orange: #f79433) - Full Width Bottom Band (-30..-24 dB)
+      drawPoly([
+        [-95, -24], [95, -24], [95, -30], [-95, -30]
+      ], '#f79433');
+
+      // Region Text Labels (drawn symmetrically on both Left and Right halves)
+      gCtx.fillStyle = '#0f172a';
+      gCtx.textAlign = 'center';
+      gCtx.textBaseline = 'middle';
+
+      const drawCenteredLines = (lines, ms, db, fontSize) => {
+        gCtx.font = `700 ${fontSize}px "Inter", sans-serif`;
+        const x = msToX(ms);
+        const y = dbToY(db);
+        const lineH = fontSize + 2;
+        const startY = y - ((lines.length - 1) * lineH) / 2;
+        lines.forEach((ln, idx) => {
+          gCtx.fillText(ln, x, startY + idx * lineH);
+        });
+      };
+
+      const baseFont = isCompact ? 8.5 : 10.5;
+      const smallFont = isCompact ? 8 : 9.5;
+
+      // Top Image Shift labels on both sides
+      drawCenteredLines(['Image Shift'], -52, 7.0, baseFont);
+      drawCenteredLines(['Image Shift'], 52, 7.0, baseFont);
+
+      // Haas Effect Region labels on both sides
+      drawCenteredLines(['Haas', 'Effect'], -20, -10, smallFont);
+      drawCenteredLines(['Haas', 'Effect'], 20, -10, smallFont);
+
+      // Useful Reflections labels on both sides
+      drawCenteredLines(['Useful', 'Reflections'], -55, -15.5, smallFont);
+      drawCenteredLines(['Useful', 'Reflections'], 55, -15.5, smallFont);
+
+      // Echo labels on both sides
+      drawCenteredLines(['Echo'], -73, -1.5, baseFont);
+      drawCenteredLines(['Echo'], 73, -1.5, baseFont);
+
+      // Reverberation labels on both sides
+      drawCenteredLines(['Reverb'], -87.5, -15.5, isCompact ? 7 : 8.5);
+      drawCenteredLines(['Reverb'], 87.5, -15.5, isCompact ? 7 : 8.5);
+
+      // Masked Reflections centered across the bottom band
+      drawCenteredLines(['Masked Reflections'], -48, -27, baseFont);
+      drawCenteredLines(['Masked Reflections'], 48, -27, baseFont);
+
+      // Central Vertical Y-Axis at 0 ms (Symmetry Axis) & Horizontal Bottom X-Axis
+      gCtx.strokeStyle = '#0f172a';
+      gCtx.lineWidth = 2.2;
+      gCtx.beginPath();
+      // Central Y-Axis (0 ms)
+      gCtx.moveTo(centerX, padTop);
+      gCtx.lineTo(centerX, padTop + plotH);
+      // Bottom X-Axis (-30 dB)
+      gCtx.moveTo(padLeft - 6, padTop + plotH);
+      gCtx.lineTo(padLeft + plotW + 6, padTop + plotH);
+      gCtx.stroke();
+
+      // Left and Right X-Axis Arrowheads
+      const arrowY = padTop + plotH;
+      // Right arrow
+      gCtx.beginPath();
+      gCtx.moveTo(padLeft + plotW + 11, arrowY);
+      gCtx.lineTo(padLeft + plotW + 4, arrowY - 4.5);
+      gCtx.lineTo(padLeft + plotW + 4, arrowY + 4.5);
+      gCtx.closePath();
+      gCtx.fillStyle = '#0f172a';
+      gCtx.fill();
+
+      // Left arrow
+      gCtx.beginPath();
+      gCtx.moveTo(padLeft - 11, arrowY);
+      gCtx.lineTo(padLeft - 4, arrowY - 4.5);
+      gCtx.lineTo(padLeft - 4, arrowY + 4.5);
+      gCtx.closePath();
+      gCtx.fill();
+
+      // Central Y-Axis dB Ticks (+10, 0, -10, -20, -30) with crisp pill badges
+      const dbTicks = [10, 0, -10, -20, -30];
+      gCtx.font = '700 9.5px "JetBrains Mono", monospace';
+      gCtx.textAlign = 'center';
+      gCtx.textBaseline = 'middle';
+      dbTicks.forEach((dbVal) => {
+        const y = dbToY(dbVal);
+        gCtx.strokeStyle = '#0f172a';
+        gCtx.lineWidth = 2;
+        gCtx.beginPath();
+        gCtx.moveTo(centerX - 5, y);
+        gCtx.lineTo(centerX + 5, y);
+        gCtx.stroke();
+
+        const label = dbVal > 0 ? `+${dbVal}` : `${dbVal}`;
+        const pillW = 26;
+        const pillH = 13;
+        gCtx.fillStyle = 'rgba(248, 250, 252, 0.92)';
+        gCtx.fillRect(centerX - pillW / 2, y - pillH / 2, pillW, pillH);
+        gCtx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+        gCtx.lineWidth = 0.8;
+        gCtx.strokeRect(centerX - pillW / 2, y - pillH / 2, pillW, pillH);
+
+        gCtx.fillStyle = '#0f172a';
+        gCtx.fillText(label, centerX, y + 0.5);
+      });
+
+      // Symmetrical X-Axis Time Delay (ms) Ticks Only
+      const msTicks = [-80, -60, -40, -20, 0, 20, 40, 60, 80];
+      gCtx.font = '700 10px "Inter", sans-serif';
+      gCtx.textAlign = 'center';
+      gCtx.textBaseline = 'top';
+      msTicks.forEach((msVal) => {
+        const x = msToX(msVal);
+        if (msVal !== 0) {
+          gCtx.strokeStyle = '#0f172a';
+          gCtx.lineWidth = 1.8;
+          gCtx.beginPath();
+          gCtx.moveTo(x, padTop + plotH);
+          gCtx.lineTo(x, padTop + plotH + 4);
+          gCtx.stroke();
+        }
+
+        const msStr = msVal > 0 ? `+${msVal}` : `${msVal}`;
+        gCtx.fillStyle = msVal < 0 ? '#0e7490' : (msVal > 0 ? '#b45309' : '#0f172a');
+        gCtx.fillText(msStr, x, padTop + plotH + 6);
+      });
+
+      // Units on far right edge of X-Axis
+      gCtx.textAlign = 'left';
+      gCtx.fillStyle = '#0f172a';
+      gCtx.fillText('ms', padLeft + plotW + 4, padTop + plotH + 6);
+
+      // X-Axis Bottom Title
+      gCtx.textAlign = 'center';
+      gCtx.fillStyle = '#0f172a';
+      gCtx.font = '700 10.5px "Inter", sans-serif';
+      gCtx.fillText('Time Delay (ms)', centerX, padTop + plotH + 19);
+
+      // ========================================================================
+      // MOVING POINT + CROSSHAIR OVERLAY FOR CURRENT (delayMs, relativeDb)
+      // ========================================================================
+      const clampedMs = Math.max(-95.0, Math.min(95.0, state.delayMs));
+      const relDb = Math.max(-30.0, Math.min(10.0, state.relativeDb));
+      const ptX = msToX(clampedMs);
+      const ptY = dbToY(relDb);
+
+      // Dashed crosshair guide lines
+      gCtx.save();
+      gCtx.setLineDash([4, 3]);
+      gCtx.strokeStyle = 'rgba(15, 23, 42, 0.72)';
+      gCtx.lineWidth = 1.4;
+      gCtx.beginPath();
+      gCtx.moveTo(ptX, padTop);
+      gCtx.lineTo(ptX, padTop + plotH);
+      gCtx.moveTo(padLeft, ptY);
+      gCtx.lineTo(padLeft + plotW, ptY);
+      gCtx.stroke();
+      gCtx.restore();
+
+      // Animated pulse halo
+      const sinceHit = now - state.lastHitTime;
+      const hitBoost = sinceHit >= 0 && sinceHit < 300 ? 7 * Math.exp(-sinceHit / 110) : 0;
+      const idlePulse = 2.2 * Math.sin(now / 260);
+
+      gCtx.beginPath();
+      gCtx.arc(ptX, ptY, 13 + idlePulse + hitBoost, 0, Math.PI * 2);
+      gCtx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+      gCtx.fill();
+
+      // High-contrast target dot
+      gCtx.beginPath();
+      gCtx.arc(ptX, ptY, 6.5, 0, Math.PI * 2);
+      gCtx.fillStyle = '#0f172a';
+      gCtx.fill();
+      gCtx.lineWidth = 2.5;
+      gCtx.strokeStyle = '#ffffff';
+      gCtx.stroke();
+
+      // Floating coordinate badge next to the moving point
+      const signMs = clampedMs > 0 ? '+' : '';
+      const signDb = relDb > 0 ? '+' : '';
+      const targetChText = clampedMs < 0
+        ? `R Ch: ${signDb}${relDb.toFixed(1)} dB`
+        : (clampedMs > 0 ? `L Ch: ${signDb}${relDb.toFixed(1)} dB` : 'L & R: 0.0 dB');
+      const pillText = `${signMs}${clampedMs.toFixed(1)} ms | ${targetChText}`;
+      gCtx.font = '700 10px "JetBrains Mono", monospace';
+      const pillW = gCtx.measureText(pillText).width + 14;
+      const pillH = 20;
+
+      let pillX = ptX + 12;
+      if (pillX + pillW > padLeft + plotW - 4) {
+        pillX = ptX - pillW - 12;
+      }
+      pillX = Math.max(padLeft + 4, pillX);
+
+      let pillY = ptY - 26;
+      if (pillY < padTop + 4) {
+        pillY = ptY + 10;
+      }
+
+      gCtx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+      gCtx.beginPath();
+      if (gCtx.roundRect) {
+        gCtx.roundRect(pillX, pillY, pillW, pillH, 6);
+      } else {
+        gCtx.rect(pillX, pillY, pillW, pillH);
+      }
+      gCtx.fill();
+      gCtx.strokeStyle = '#38bdf8';
+      gCtx.lineWidth = 1.2;
+      gCtx.stroke();
+
+      gCtx.fillStyle = '#f8fafc';
+      gCtx.textAlign = 'left';
+      gCtx.textBaseline = 'middle';
+      gCtx.fillText(pillText, pillX + 7, pillY + pillH / 2);
+    }
+
+    function resizeCanvases() {
+      const dpr = window.devicePixelRatio || 1;
+      const gWidth = graphContainer.clientWidth;
+      const gHeight = graphContainer.clientHeight;
+      graphCanvas.width = Math.floor(gWidth * dpr);
+      graphCanvas.height = Math.floor(gHeight * dpr);
+      gCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener('resize', resizeCanvases);
+
+    /**
+     * Main 60fps animation loop for the 2D Psychoacoustic Map.
+     */
+    function animateLoop(now) {
+      renderPsychoacousticRegionGraph(now);
+      requestAnimationFrame(animateLoop);
+    }
+
+    window.onload = function () {
+      resizeCanvases();
+      updateRoutingMatrix();
+      updateMetricsAndZone();
+      requestAnimationFrame(animateLoop);
+    };
+  </script>
+</body>
+</html>
