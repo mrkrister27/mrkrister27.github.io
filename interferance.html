@@ -1,0 +1,1784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>2D Sound Wave Interference & Acoustic Room Laboratory</title>
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS & STRICT 16:9 NO-SCROLL WORKSTATION VIEWPORT
+       ========================================================================== */
+    :root {
+      --bg-deep: #090d14;
+      --panel-bg: #101722;
+      --card-bg: #141d2b;
+      --border-crisp: #1e293b;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-cyan: #38bdf8;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+      --accent-emerald: #10b981;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background-color: var(--bg-deep);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+    }
+
+    /* ==========================================================================
+       TWO-COLUMN LAYOUT: 352px LEFT SIDEBAR + FULL-HEIGHT 30m ROOM CANVAS
+       ========================================================================== */
+    .workstation-shell {
+      display: flex;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .sidebar {
+      width: 352px;
+      flex-shrink: 0;
+      height: 100vh;
+      background: var(--panel-bg);
+      border-right: 1px solid var(--border-crisp);
+      padding: 8px 11px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      overflow: hidden;
+      z-index: 20;
+    }
+
+    /* Header */
+    .ws-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--border-crisp);
+    }
+
+    .ws-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .ws-led {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      box-shadow: 0 0 8px var(--accent-cyan);
+    }
+
+    .ws-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .ws-meta {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      color: var(--text-secondary);
+    }
+
+    /* Cards */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-crisp);
+      border-radius: 8px;
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.64rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+    }
+
+    .mono-badge {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      font-weight: 700;
+    }
+
+    /* Primary Audio Button */
+    .btn-audio {
+      width: 100%;
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--text-primary);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: all 0.15s ease;
+    }
+
+    .btn-audio:hover {
+      background: rgba(56, 189, 248, 0.24);
+      border-color: var(--accent-cyan);
+    }
+
+    .btn-audio.active {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: rgba(16, 185, 129, 0.7);
+      color: #ecfdf5;
+    }
+
+    .audio-led {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+
+    .btn-audio.active .audio-led {
+      background: var(--accent-emerald);
+      box-shadow: 0 0 8px var(--accent-emerald);
+    }
+
+    /* Physical Speaker Mute Toggle */
+    .btn-phys-mute {
+      width: 100%;
+      padding: 5px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border-crisp);
+      background: rgba(9, 13, 20, 0.65);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.15s ease;
+    }
+
+    .btn-phys-mute:hover {
+      border-color: rgba(245, 158, 11, 0.5);
+      color: var(--text-primary);
+    }
+
+    .btn-phys-mute.active {
+      border-color: rgba(245, 158, 11, 0.75);
+      background: rgba(245, 158, 11, 0.16);
+      color: #fef3c7;
+    }
+
+    /* Sliders & Tick Marks */
+    .slider-block {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.73rem;
+    }
+
+    .slider-label {
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .slider-val {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+    }
+
+    .slider-sub {
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      color: var(--accent-amber);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: #1e293b;
+      outline: none;
+      cursor: pointer;
+      margin: 2px 0;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      border: 2px solid var(--bg-deep);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      border: 2px solid var(--bg-deep);
+      cursor: pointer;
+    }
+
+    input[type="range"].amber-thumb::-webkit-slider-thumb {
+      background: var(--accent-amber);
+    }
+    input[type="range"].amber-thumb::-moz-range-thumb {
+      background: var(--accent-amber);
+    }
+
+    .db-ticks-row {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.56rem;
+      color: var(--text-muted);
+      padding: 0 1px;
+    }
+
+    /* Frequency Presets */
+    .preset-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      margin-top: 2px;
+    }
+
+    .preset-btn {
+      padding: 3px 0;
+      border-radius: 4px;
+      border: 1px solid var(--border-crisp);
+      background: rgba(9, 13, 20, 0.7);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent-cyan);
+      color: var(--text-primary);
+    }
+
+    .preset-btn.active {
+      border-color: rgba(56, 189, 248, 0.65);
+      background: rgba(56, 189, 248, 0.18);
+      color: var(--accent-cyan);
+    }
+
+    /* Segmented Mode Toggle */
+    .seg-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      background: #090d14;
+      padding: 3px;
+      border-radius: 6px;
+      border: 1px solid var(--border-crisp);
+    }
+
+    .seg-btn {
+      padding: 4px 5px;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 0.68rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn.active {
+      background: rgba(56, 189, 248, 0.2);
+      color: var(--accent-cyan);
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.45);
+    }
+
+    /* Room Microphone Section */
+    .mic-controls-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn-mic-toggle {
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border-crisp);
+      background: #090d14;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-mic-toggle.active {
+      border-color: rgba(245, 158, 11, 0.75);
+      background: rgba(245, 158, 11, 0.2);
+      color: var(--accent-amber);
+    }
+
+    .btn-snap-null {
+      padding: 3px 7px;
+      border-radius: 5px;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      background: rgba(245, 158, 11, 0.1);
+      color: var(--accent-amber);
+      font-size: 0.64rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-snap-null:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .mic-off-banner {
+      font-size: 0.67rem;
+      line-height: 1.3;
+      color: var(--text-secondary);
+      background: rgba(9, 13, 20, 0.6);
+      border: 1px dashed var(--border-crisp);
+      border-radius: 5px;
+      padding: 5px 7px;
+    }
+
+    .mic-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+    }
+
+    .mic-cell {
+      background: #090d14;
+      border: 1px solid var(--border-crisp);
+      border-radius: 5px;
+      padding: 3px 5px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .mic-cell-lbl {
+      font-size: 0.56rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .mic-cell-val {
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    /* Compact Live 3-Trace Oscilloscope */
+    .scope-card {
+      background: #090d14;
+      border: 1px solid var(--border-crisp);
+      border-radius: 7px;
+      padding: 5px 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .scope-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      color: var(--text-secondary);
+    }
+
+    .scope-legend span {
+      margin-left: 6px;
+    }
+
+    .swatch {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      margin-right: 3px;
+    }
+
+    #scopeCanvas {
+      width: 100%;
+      height: 50px;
+      display: block;
+    }
+
+    /* ==========================================================================
+       RIGHT VIEWPORT: FULL-HEIGHT 30m ROOM CANVAS + VERTICAL 6 dB COLOR SCALE
+       ========================================================================== */
+    .stage-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      height: 100vh;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      background: var(--bg-deep);
+      user-select: none;
+      touch-action: none;
+    }
+
+    #roomCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Vertical 6 dB Color Scale Bar on Right Side of Canvas */
+    .vertical-db-legend {
+      position: absolute;
+      top: 52px;
+      right: 12px;
+      bottom: 14px;
+      width: 84px;
+      background: rgba(16, 23, 34, 0.86);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--border-crisp);
+      border-radius: 8px;
+      padding: 8px 7px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+      z-index: 10;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    .v-legend-title {
+      font-family: var(--font-mono);
+      font-size: 0.58rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      text-align: center;
+      line-height: 1.2;
+      margin-bottom: 6px;
+    }
+
+    .v-legend-body {
+      flex: 1 1 auto;
+      width: 100%;
+      display: flex;
+      flex-direction: row;
+      align-items: stretch;
+      justify-content: center;
+      gap: 6px;
+      min-height: 0;
+    }
+
+    .v-gradient-bar {
+      width: 12px;
+      height: 100%;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      /* Top = 0 dB (MAX), Bottom = -36 dB */
+      background: linear-gradient(
+        180deg,
+        #fffbeb 0%,
+        #ef4444 12%,
+        #f59e0b 28%,
+        #10b981 48%,
+        #0d9488 64%,
+        #1d4ed8 82%,
+        #1e1b4b 94%,
+        #090d14 100%
+      );
+    }
+
+    .v-gradient-bar.wave-mode {
+      background: linear-gradient(
+        180deg,
+        #fef3c7 0%,
+        #f59e0b 25%,
+        #1e293b 50%,
+        #0284c7 75%,
+        #e0f2fe 100%
+      );
+    }
+
+    .v-ticks-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      padding: 0;
+    }
+
+    .v-tick-max {
+      color: var(--accent-amber);
+    }
+  </style>
+</head>
+<body>
+  <div class="workstation-shell">
+    <!-- ======================================================================
+         LEFT ACOUSTIC ENGINEERING SIDEBAR (352px, ZERO SCROLL)
+         ====================================================================== -->
+    <aside class="sidebar">
+      <header class="ws-header">
+        <div class="ws-title-wrap">
+          <span class="ws-led"></span>
+          <span class="ws-title">2D Acoustic Interference Lab</span>
+        </div>
+        <span class="ws-meta">30m · c=343m/s</span>
+      </header>
+
+      <!-- 1. Synthesizer & Physical Channel Routing -->
+      <section class="card">
+        <div class="card-head">
+          <span>Audio Synthesizer</span>
+          <span id="routingStatusBadge" class="mono-badge" style="color:var(--accent-cyan);">STEREO L+R</span>
+        </div>
+
+        <button type="button" id="audioToggleBtn" class="btn-audio">
+          <span class="audio-led"></span>
+          <span id="audioToggleLabel">Enable Audio Output</span>
+        </button>
+
+        <button type="button" id="physMuteBtn" class="btn-phys-mute">
+          <span>Mute 1 Physical Speaker:</span>
+          <span id="physMuteStateText">OFF (L+R)</span>
+        </button>
+      </section>
+
+      <!-- 2. Relative Source Level (-48 dB to 0 dB) -->
+      <section class="card">
+        <div class="card-head">
+          <span>Source Level (Rel. Max)</span>
+          <span class="mono-badge" style="color:var(--text-secondary);">6 dB / DIV</span>
+        </div>
+
+        <div class="slider-block">
+          <div class="slider-top">
+            <span class="slider-label">Drive Level (L<sub>src</sub>)</span>
+            <span class="slider-val" id="srcLevelReadout" style="color:var(--accent-amber);">-12 dB</span>
+          </div>
+          <input type="range" id="srcLevelSlider" class="amber-thumb" min="-48" max="0" step="1" value="-12" />
+          <div class="db-ticks-row">
+            <span>-48</span>
+            <span>-42</span>
+            <span>-36</span>
+            <span>-30</span>
+            <span>-24</span>
+            <span>-18</span>
+            <span>-12</span>
+            <span>-6</span>
+            <span>0dB</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Frequency, Presets & Field Visualization Mode -->
+      <section class="card">
+        <div class="card-head">
+          <span>Wave &amp; Visualization</span>
+          <span id="sepSpanBadge" class="mono-badge" style="color:var(--text-primary);">d = 6.0 m</span>
+        </div>
+
+        <div class="slider-block">
+          <div class="slider-top">
+            <span class="slider-label">Frequency (f)</span>
+            <div>
+              <span class="slider-val" id="freqReadout">120 Hz</span>
+              <span class="slider-sub" id="lambdaReadout"> · λ = 2.86 m</span>
+            </div>
+          </div>
+          <input type="range" id="freqSlider" min="30" max="500" step="1" value="120" />
+          <div class="preset-row">
+            <button type="button" class="preset-btn" data-freq="60">60 Hz</button>
+            <button type="button" class="preset-btn active" data-freq="120">120 Hz</button>
+            <button type="button" class="preset-btn" data-freq="240">240 Hz</button>
+            <button type="button" class="preset-btn" data-freq="400">400 Hz</button>
+          </div>
+        </div>
+
+        <div class="seg-group">
+          <button type="button" id="modeIntensityBtn" class="seg-btn active">Intensity (6 dB Bands)</button>
+          <button type="button" id="modeWaveBtn" class="seg-btn">Live Wavefronts</button>
+        </div>
+      </section>
+
+      <!-- 4. Toggleable Virtual Room Microphone Probe -->
+      <section class="card">
+        <div class="card-head">
+          <span>Room Microphone Probe</span>
+          <div class="mic-controls-row">
+            <button type="button" id="snapNullBtn" class="btn-snap-null" disabled>Snap Mic to Null</button>
+            <button type="button" id="micToggleBtn" class="btn-mic-toggle">MIC: OFF</button>
+          </div>
+        </div>
+
+        <div id="micOffBanner" class="mic-off-banner">
+          Steady tone at Source Level (<span id="bannerLvlText">-12 dB</span>). Toggle <strong>MIC: ON</strong> to probe the 2-speaker interference field in the room.
+        </div>
+
+        <div id="micTelemetryGrid" class="mic-grid" style="display:none;">
+          <div class="mic-cell">
+            <span class="mic-cell-lbl">Mic Level</span>
+            <span class="mic-cell-val" id="telMicLevel" style="color:var(--accent-amber);">-15.0 dB</span>
+          </div>
+          <div class="mic-cell">
+            <span class="mic-cell-lbl">Pos (X, Y)</span>
+            <span class="mic-cell-val" id="telMicPos">0.0, 8.0m</span>
+          </div>
+          <div class="mic-cell">
+            <span class="mic-cell-lbl">Path Diff Δr</span>
+            <span class="mic-cell-val" id="telDeltaR">0.00 m</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Compact Live 3-Trace Oscilloscope -->
+      <section class="scope-card">
+        <div class="scope-header">
+          <span id="scopeTitle">SOURCE SIGNAL (A &amp; B)</span>
+          <div class="scope-legend">
+            <span><i class="swatch" style="background:#38bdf8;"></i>A</span>
+            <span><i class="swatch" style="background:#f43f5e;"></i>B</span>
+            <span><i class="swatch" style="background:#f59e0b;"></i>Sum</span>
+          </div>
+        </div>
+        <canvas id="scopeCanvas"></canvas>
+      </section>
+    </aside>
+
+    <!-- ======================================================================
+         RIGHT 30-METER 2D ROOM VISUALIZATION CANVAS + VERTICAL 6 dB LEGEND
+         ====================================================================== -->
+    <main class="stage-wrap" id="stageWrap">
+      <canvas id="roomCanvas"></canvas>
+
+      <!-- Vertical 6 dB Color Scale Bar (0 dB MAX down to -36 dB) -->
+      <aside class="vertical-db-legend">
+        <div class="v-legend-title" id="vLegendTitle">REL. LEVEL<br/>(6 dB STEP)</div>
+        <div class="v-legend-body">
+          <div class="v-gradient-bar" id="vGradientBar"></div>
+          <div class="v-ticks-col" id="vTicksCol">
+            <span class="v-tick-max">0 dB MAX</span>
+            <span>-6 dB</span>
+            <span>-12 dB</span>
+            <span>-18 dB</span>
+            <span>-24 dB</span>
+            <span>-30 dB</span>
+            <span>-36 dB</span>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    /**
+     * 2D Sound Wave Interference & Acoustic Room Laboratory
+     * ------------------------------------------------------------------------
+     * - Strictly fits 16:9 viewport (100vw x 100vh, overflow: hidden)
+     * - 30.0 m horizontal room span (-15.0 m to +15.0 m), 1:1 true geometric
+     *   aspect ratio downward from top speaker truss (Y = 0.0 m)
+     * - Cylindrical indoor geometric spreading: amp(r) = 1 / sqrt(max(r, 0.5))
+     *   (-3 dB per distance doubling; 1.0 m single-source = L_src dB)
+     * - Web Audio ChannelMergerNode routing: Mute 1 Physical Speaker mutes the
+     *   Right physical hardware channel while playing the simulated audio cleanly
+     *   through the Left physical channel—both speakers remain active in the
+     *   2D visualization and virtual room simulation at all times.
+     */
+    (function () {
+      'use strict';
+
+      // ======================================================================
+      // CONSTANTS & WORKSTATION STATE
+      // ======================================================================
+      const SPEED_OF_SOUND = 343.0; // m/s
+      const ROOM_WIDTH_M = 30.0;    // -15.0 m to +15.0 m
+      const TOP_TRUSS_PX = 40;      // Top structural truss header height in pixels
+      const SCALE_MAX_DB = 0.0;     // Top of color scale: 0 dB (MAX)
+      const SCALE_MIN_DB = -36.0;   // Bottom of color scale: -36 dB
+
+      const state = {
+        frequency: 120,          // Hz (30 - 500 Hz, default 120 Hz)
+        sourceLevelDb: -12,      // dB relative to Max Volume (-48 dB to 0 dB, default -12 dB)
+        physRightMuted: false,   // Mute 1 Physical Speaker toggle (Right hardware channel)
+        micEnabled: false,       // Room Microphone Probe toggle (default OFF)
+        mode: 'intensity',       // 'intensity' | 'wavefronts'
+        audioActive: false,
+        simTime: 0,
+
+        // Top truss speaker positions (both ALWAYS active in simulation & visualization)
+        speakerAX: -3.0,
+        speakerBX: 3.0,
+
+        // Draggable room microphone coordinates (default X = 0.0 m, Y = 8.0 m)
+        micX: 0.0,
+        micY: 8.0,
+
+        // Live telemetry
+        rA: 8.54,
+        rB: 8.54,
+        deltaR: 0.0,
+        micLevelDb: -15.0,
+
+        // Pointer drag state
+        dragging: null,          // 'A' | 'B' | 'MIC' | null
+        hovering: null
+      };
+
+      // ======================================================================
+      // DOM REFERENCES
+      // ======================================================================
+      const stageWrap = document.getElementById('stageWrap');
+      const roomCanvas = document.getElementById('roomCanvas');
+      const roomCtx = roomCanvas.getContext('2d', { alpha: false });
+
+      const scopeCanvas = document.getElementById('scopeCanvas');
+      const scopeCtx = scopeCanvas.getContext('2d');
+
+      const audioToggleBtn = document.getElementById('audioToggleBtn');
+      const audioToggleLabel = document.getElementById('audioToggleLabel');
+      const routingStatusBadge = document.getElementById('routingStatusBadge');
+      const physMuteBtn = document.getElementById('physMuteBtn');
+      const physMuteStateText = document.getElementById('physMuteStateText');
+
+      const srcLevelSlider = document.getElementById('srcLevelSlider');
+      const srcLevelReadout = document.getElementById('srcLevelReadout');
+      const bannerLvlText = document.getElementById('bannerLvlText');
+
+      const freqSlider = document.getElementById('freqSlider');
+      const freqReadout = document.getElementById('freqReadout');
+      const lambdaReadout = document.getElementById('lambdaReadout');
+      const sepSpanBadge = document.getElementById('sepSpanBadge');
+      const presetBtns = document.querySelectorAll('.preset-btn');
+
+      const modeIntensityBtn = document.getElementById('modeIntensityBtn');
+      const modeWaveBtn = document.getElementById('modeWaveBtn');
+
+      const micToggleBtn = document.getElementById('micToggleBtn');
+      const snapNullBtn = document.getElementById('snapNullBtn');
+      const micOffBanner = document.getElementById('micOffBanner');
+      const micTelemetryGrid = document.getElementById('micTelemetryGrid');
+      const telMicLevel = document.getElementById('telMicLevel');
+      const telMicPos = document.getElementById('telMicPos');
+      const telDeltaR = document.getElementById('telDeltaR');
+
+      const scopeTitle = document.getElementById('scopeTitle');
+      const vLegendTitle = document.getElementById('vLegendTitle');
+      const vGradientBar = document.getElementById('vGradientBar');
+      const vTicksCol = document.getElementById('vTicksCol');
+
+      // ======================================================================
+      // OFFSCREEN FIELD BUFFER & SCIENTIFIC PERCEPTUAL COLORMAPS
+      // ======================================================================
+      const fieldCanvas = document.createElement('canvas');
+      const fieldCtx = fieldCanvas.getContext('2d');
+      let gridW = 320;
+      let gridH = 190;
+      let imgData = null;
+      let buf32 = null;
+
+      const intensityLUT = new Uint32Array(256);
+      const wavefrontLUT = new Uint32Array(256);
+
+      function initColorLUTs() {
+        // Scientific perceptual colormap:
+        // Deep indigo/navy (-36 dB) -> blue -> teal -> emerald -> amber -> crimson/white (0 dB MAX)
+        const stops = [
+          { t: 0.00, r: 9,   g: 13,  b: 20  }, // -36 dB deep slate/navy
+          { t: 0.14, r: 30,  g: 27,  b: 75  }, // indigo
+          { t: 0.30, r: 29,  g: 78,  b: 216 }, // cobalt blue
+          { t: 0.48, r: 13,  g: 148, b: 136 }, // teal
+          { t: 0.64, r: 16,  g: 185, b: 129 }, // emerald
+          { t: 0.80, r: 245, g: 158, b: 11  }, // amber
+          { t: 0.92, r: 239, g: 68,  b: 68  }, // crimson
+          { t: 1.00, r: 255, g: 251, b: 235 }  // 0 dB warm white peak
+        ];
+
+        for (let i = 0; i < 256; i++) {
+          const t = i / 255;
+          let s0 = stops[0];
+          let s1 = stops[stops.length - 1];
+          for (let j = 0; j < stops.length - 1; j++) {
+            if (t >= stops[j].t && t <= stops[j + 1].t) {
+              s0 = stops[j];
+              s1 = stops[j + 1];
+              break;
+            }
+          }
+          const lt = (t - s0.t) / Math.max(1e-5, s1.t - s0.t);
+          const r = Math.round(s0.r + (s1.r - s0.r) * lt);
+          const g = Math.round(s0.g + (s1.g - s0.g) * lt);
+          const b = Math.round(s0.b + (s1.b - s0.b) * lt);
+          intensityLUT[i] = (255 << 24) | (b << 16) | (g << 8) | r;
+        }
+
+        // Diverging Wavefront Pressure Colormap (-P Cyan <-> 0 Slate <-> +P Amber/White)
+        for (let i = 0; i < 256; i++) {
+          const s = (i - 127.5) / 127.5;
+          let r, g, b;
+          if (s >= 0) {
+            const p = Math.pow(s, 0.85);
+            r = Math.round(14 + p * 241);
+            g = Math.round(20 + p * 215);
+            b = Math.round(34 + p * 145);
+          } else {
+            const n = Math.pow(-s, 0.85);
+            r = Math.round(14 + n * 16);
+            g = Math.round(20 + n * 165);
+            b = Math.round(34 + n * 214);
+          }
+          wavefrontLUT[i] = (255 << 24) | (b << 16) | (g << 8) | r;
+        }
+      }
+
+      initColorLUTs();
+
+      // ======================================================================
+      // WEB AUDIO API ENGINE (CHANNEL MERGER FOR LEFT/RIGHT HARDWARE ISOLATION)
+      // ======================================================================
+      let audioCtx = null;
+      let oscillator = null;
+      let leftGainNode = null;
+      let rightGainNode = null;
+      let channelMerger = null;
+
+      function toggleAudioOutput() {
+        try {
+          if (!audioCtx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new AudioCtx();
+
+            oscillator = audioCtx.createOscillator();
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(state.frequency, audioCtx.currentTime);
+
+            leftGainNode = audioCtx.createGain();
+            rightGainNode = audioCtx.createGain();
+            leftGainNode.gain.setValueAtTime(0.0, audioCtx.currentTime);
+            rightGainNode.gain.setValueAtTime(0.0, audioCtx.currentTime);
+
+            // Explicit 2-channel merger so Right physical channel can be cleanly muted
+            // while Left physical channel reproduces the 2-speaker simulated room signal.
+            channelMerger = audioCtx.createChannelMerger(2);
+
+            oscillator.connect(leftGainNode);
+            oscillator.connect(rightGainNode);
+
+            leftGainNode.connect(channelMerger, 0, 0);  // Channel 0 = Left physical speaker
+            rightGainNode.connect(channelMerger, 0, 1); // Channel 1 = Right physical speaker
+
+            channelMerger.connect(audioCtx.destination);
+            oscillator.start();
+          }
+
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+
+          state.audioActive = !state.audioActive;
+          updateAudioButtonUI();
+          syncWebAudioGains(true);
+        } catch (err) {
+          console.warn('Web Audio initialization failed:', err);
+        }
+      }
+
+      function updateAudioButtonUI() {
+        if (state.audioActive) {
+          audioToggleBtn.classList.add('active');
+          audioToggleLabel.textContent = 'Audio Active';
+        } else {
+          audioToggleBtn.classList.remove('active');
+          audioToggleLabel.textContent = 'Enable Audio Output';
+        }
+      }
+
+      /**
+       * Converts relative dB level (-60 dB to 0 dB) into linear Web Audio Gain
+       * and routes to Left and (optionally muted) Right hardware channels.
+       */
+      function syncWebAudioGains(immediate = false) {
+        if (!audioCtx || !oscillator || !leftGainNode || !rightGainNode) return;
+        const now = audioCtx.currentTime;
+        const tau = immediate ? 0.015 : 0.028;
+
+        oscillator.frequency.setTargetAtTime(state.frequency, now, 0.02);
+
+        if (!state.audioActive) {
+          leftGainNode.gain.setTargetAtTime(0.0, now, tau);
+          rightGainNode.gain.setTargetAtTime(0.0, now, tau);
+          return;
+        }
+
+        // Effective dB level: either steady Source Level (when MIC is OFF)
+        // or exact simulated interference level L(micX, micY) (when MIC is ON)
+        const targetDb = state.micEnabled ? state.micLevelDb : state.sourceLevelDb;
+        const clampedDb = Math.max(-72.0, Math.min(0.0, targetDb));
+
+        // 0 dB (MAX) maps to safe, distortion-free 0.28 linear amplitude
+        const linearAmp = Math.pow(10.0, clampedDb / 20.0) * 0.28;
+
+        leftGainNode.gain.setTargetAtTime(linearAmp, now, tau);
+        rightGainNode.gain.setTargetAtTime(state.physRightMuted ? 0.0 : linearAmp, now, tau);
+      }
+
+      // ======================================================================
+      // 30-METER 1:1 GEOMETRIC VIEWPORT & COORDINATE TRANSFORMS
+      // ======================================================================
+      let canvasW = 960;
+      let canvasH = 720;
+      let roomAreaH = 680;
+      let pxPerMeter = 32;
+      let roomDepthM = 21.25;
+
+      function worldToCanvas(wx, wy) {
+        return {
+          x: canvasW * 0.5 + wx * pxPerMeter,
+          y: TOP_TRUSS_PX + wy * pxPerMeter
+        };
+      }
+
+      function canvasToWorld(cx, cy) {
+        return {
+          x: (cx - canvasW * 0.5) / pxPerMeter,
+          y: (cy - TOP_TRUSS_PX) / pxPerMeter
+        };
+      }
+
+      function handleResize() {
+        const rect = stageWrap.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvasW = Math.max(320, rect.width);
+        canvasH = Math.max(320, rect.height);
+        roomAreaH = Math.max(200, canvasH - TOP_TRUSS_PX);
+
+        roomCanvas.width = Math.round(canvasW * dpr);
+        roomCanvas.height = Math.round(canvasH * dpr);
+        roomCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // 30.0 m horizontal span (-15.0 m to +15.0 m) with 1:1 true geometric aspect ratio
+        pxPerMeter = canvasW / ROOM_WIDTH_M;
+        roomDepthM = roomAreaH / pxPerMeter;
+
+        // Offscreen acoustic field grid
+        const aspect = roomAreaH / canvasW;
+        gridW = 320;
+        gridH = Math.max(150, Math.round(gridW * aspect));
+        fieldCanvas.width = gridW;
+        fieldCanvas.height = gridH;
+        imgData = fieldCtx.createImageData(gridW, gridH);
+        buf32 = new Uint32Array(imgData.data.buffer);
+
+        // Compact oscilloscope resize
+        const sRect = scopeCanvas.getBoundingClientRect();
+        scopeCanvas.width = Math.max(180, Math.round(sRect.width * dpr));
+        scopeCanvas.height = Math.round(50 * dpr);
+        scopeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        clampWorldPositions();
+      }
+
+      function clampWorldPositions() {
+        state.speakerAX = Math.max(-14.0, Math.min(14.0, state.speakerAX));
+        state.speakerBX = Math.max(-14.0, Math.min(14.0, state.speakerBX));
+        state.micX = Math.max(-14.2, Math.min(14.2, state.micX));
+        state.micY = Math.max(0.5, Math.min(roomDepthM - 0.6, state.micY));
+      }
+
+      // ======================================================================
+      // ACOUSTIC PHYSICS ENGINE (CYLINDRICAL SPREADING + dB RELATIVE TO MAX)
+      // ======================================================================
+      /**
+       * Cylindrical indoor geometric spreading: 1 / sqrt(max(r, 0.5))
+       * Gives -3 dB per distance doubling; at r = 1.0 m single-source equals L_src dB,
+       * and constructive two-source interference adds +6 dB.
+       */
+      function singleSourceAmp(r) {
+        return 1.0 / Math.sqrt(Math.max(r, 0.5));
+      }
+
+      function evaluateFieldLevelDb(wx, wy, k) {
+        const rA = Math.hypot(wx - state.speakerAX, wy);
+        const rB = Math.hypot(wx - state.speakerBX, wy);
+        const aA = singleSourceAmp(rA);
+        const aB = singleSourceAmp(rB);
+        const pRmsNorm = Math.sqrt(Math.max(1e-9, aA * aA + aB * aB + 2.0 * aA * aB * Math.cos(k * (rB - rA))));
+        return state.sourceLevelDb + 20.0 * Math.log10(pRmsNorm);
+      }
+
+      function updateSimulationReadouts() {
+        const lambda = SPEED_OF_SOUND / state.frequency;
+        const k = (2.0 * Math.PI) / lambda;
+        const sep = Math.abs(state.speakerBX - state.speakerAX);
+
+        srcLevelReadout.textContent = `${state.sourceLevelDb} dB`;
+        bannerLvlText.textContent = `${state.sourceLevelDb} dB`;
+        freqReadout.textContent = `${state.frequency} Hz`;
+        lambdaReadout.textContent = ` · λ = ${lambda.toFixed(2)} m`;
+        sepSpanBadge.textContent = `d = ${sep.toFixed(1)} m`;
+
+        // Update preset button active highlight
+        presetBtns.forEach((btn) => {
+          const f = parseInt(btn.dataset.freq, 10);
+          btn.classList.toggle('active', f === state.frequency);
+        });
+
+        // Compute acoustic telemetry at Mic (or center reference if Mic OFF)
+        const probeX = state.micEnabled ? state.micX : 0.0;
+        const probeY = state.micEnabled ? state.micY : 8.0;
+
+        state.rA = Math.hypot(probeX - state.speakerAX, probeY);
+        state.rB = Math.hypot(probeX - state.speakerBX, probeY);
+        state.deltaR = Math.abs(state.rB - state.rA);
+        state.micLevelDb = evaluateFieldLevelDb(probeX, probeY, k);
+
+        if (state.micEnabled) {
+          scopeTitle.textContent = `MIC PROBE @ (${state.micX.toFixed(1)}m, ${state.micY.toFixed(1)}m)`;
+          telMicLevel.textContent = `${state.micLevelDb.toFixed(1)} dB`;
+          telMicPos.textContent = `${state.micX.toFixed(1)}, ${state.micY.toFixed(1)}m`;
+          telDeltaR.textContent = `${state.deltaR.toFixed(2)} m`;
+        } else {
+          scopeTitle.textContent = 'DIRECT SOURCE OUTPUT';
+        }
+
+        syncWebAudioGains(false);
+      }
+
+      /**
+       * Snaps the Microphone Probe onto the nearest destructive interference null
+       * where |rB - rA| = (n + 0.5) * lambda.
+       */
+      function snapMicToNull() {
+        if (!state.micEnabled) return;
+        const lambda = SPEED_OF_SOUND / state.frequency;
+        const sep = Math.abs(state.speakerBX - state.speakerAX);
+        const halfLambda = 0.5 * lambda;
+
+        if (sep <= halfLambda + 0.05) {
+          state.micX = Math.min(13.5, Math.max(state.speakerAX, state.speakerBX) + 2.5);
+          state.micY = 4.0;
+          clampWorldPositions();
+          return;
+        }
+
+        const currentDiff = state.rB - state.rA;
+        const maxOrder = Math.floor(sep / lambda - 0.5);
+        let targetDiff = halfLambda * (currentDiff >= 0 ? 1 : -1);
+        let bestErr = Infinity;
+
+        for (let n = -maxOrder - 1; n <= maxOrder; n++) {
+          const candidate = (n + 0.5) * lambda;
+          if (Math.abs(candidate) < sep - 0.05) {
+            const err = Math.abs(candidate - currentDiff);
+            if (err < bestErr) {
+              bestErr = err;
+              targetDiff = candidate;
+            }
+          }
+        }
+
+        let mx = state.micX;
+        let my = Math.max(2.0, state.micY);
+
+        for (let iter = 0; iter < 45; iter++) {
+          const dxA = mx - state.speakerAX;
+          const rA = Math.max(0.25, Math.hypot(dxA, my));
+          const dxB = mx - state.speakerBX;
+          const rB = Math.max(0.25, Math.hypot(dxB, my));
+
+          const f = (rB - rA) - targetDiff;
+          if (Math.abs(f) < 1e-5) break;
+
+          const gx = dxB / rB - dxA / rA;
+          const gy = my / rB - my / rA;
+          const gSq = gx * gx + gy * gy;
+          if (gSq < 1e-6) break;
+
+          mx -= (f / gSq) * gx;
+          my -= (f / gSq) * gy;
+        }
+
+        state.micX = mx;
+        state.micY = my;
+        clampWorldPositions();
+      }
+
+      // ======================================================================
+      // OFFSCREEN 2D ACOUSTIC FIELD RENDERER (6 dB BANDS & LIVE WAVEFRONTS)
+      // ======================================================================
+      function renderAcousticField() {
+        const lambda = SPEED_OF_SOUND / state.frequency;
+        const k = (2.0 * Math.PI) / lambda;
+
+        // Smooth visual wave phase rate
+        const visualCyclesPerSec = 1.4 + (state.frequency - 30) / 210;
+        const omegaT = 2.0 * Math.PI * visualCyclesPerSec * state.simTime;
+
+        const halfW = ROOM_WIDTH_M * 0.5; // 15.0 m
+        const stepX = ROOM_WIDTH_M / gridW;
+        const stepY = roomDepthM / gridH;
+
+        const ax = state.speakerAX;
+        const bx = state.speakerBX;
+        const lSrc = state.sourceLevelDb;
+        const dbRange = SCALE_MAX_DB - SCALE_MIN_DB; // 36.0 dB span (0 dB down to -36 dB)
+        const isIntensityMode = state.mode === 'intensity';
+
+        // Linear amplitude scaling for Live Wavefronts mode based on Source Level dB
+        const waveGainScale = Math.pow(10.0, lSrc / 26.0);
+
+        let idx = 0;
+        for (let py = 0; py < gridH; py++) {
+          const wy = (py + 0.5) * stepY;
+          const wy2 = wy * wy;
+
+          for (let px = 0; px < gridW; px++) {
+            const wx = -halfW + (px + 0.5) * stepX;
+
+            const dxA = wx - ax;
+            const dxB = wx - bx;
+            const rA = Math.sqrt(dxA * dxA + wy2);
+            const rB = Math.sqrt(dxB * dxB + wy2);
+
+            const aA = 1.0 / Math.sqrt(rA > 0.5 ? rA : 0.5);
+            const aB = 1.0 / Math.sqrt(rB > 0.5 ? rB : 0.5);
+
+            if (isIntensityMode) {
+              // Exact calibrated relative level: L(x,y) = L_src + 20*log10(p_rms_norm)
+              const pRms = Math.sqrt(
+                Math.max(1e-9, aA * aA + aB * aB + 2.0 * aA * aB * Math.cos(k * (rB - rA)))
+              );
+              const levelDb = lSrc + 20.0 * Math.log10(pRms);
+
+              // Map [-36 dB .. 0 dB] -> [0 .. 1]
+              let norm = (levelDb - SCALE_MIN_DB) / dbRange;
+              norm = Math.max(0.0, Math.min(1.0, norm));
+
+              // Distinct 6 dB iso-level contour lines every 6 dB
+              if (levelDb > SCALE_MIN_DB + 0.5 && levelDb < SCALE_MAX_DB - 0.3) {
+                const bandCoord = levelDb / 6.0;
+                const distToLine = Math.abs(bandCoord - Math.round(bandCoord));
+                if (distToLine < 0.036) {
+                  // Crisp iso-contour highlight
+                  norm = norm > 0.78 ? Math.max(0.0, norm - 0.14) : Math.min(1.0, norm + 0.13);
+                }
+              }
+
+              const lutIdx = Math.min(255, Math.max(0, (norm * 255) | 0));
+              buf32[idx++] = intensityLUT[lutIdx];
+            } else {
+              // Live downward-radiating circular wavefronts
+              const pA = aA * Math.cos(k * rA - omegaT);
+              const pB = aB * Math.cos(k * rB - omegaT);
+              const pSum = (pA + pB) * 0.58 * waveGainScale;
+              const clamped = Math.max(-1.0, Math.min(1.0, pSum));
+              const lutIdx = Math.min(255, Math.max(0, ((clamped * 0.5 + 0.5) * 255) | 0));
+              buf32[idx++] = wavefrontLUT[lutIdx];
+            }
+          }
+        }
+
+        fieldCtx.putImageData(imgData, 0, 0);
+
+        // Draw upscaled 2D field strictly below the top truss (Y >= 0.0 m)
+        roomCtx.fillStyle = '#090d14';
+        roomCtx.fillRect(0, 0, canvasW, TOP_TRUSS_PX);
+
+        roomCtx.imageSmoothingEnabled = true;
+        roomCtx.imageSmoothingQuality = 'high';
+        roomCtx.drawImage(fieldCanvas, 0, TOP_TRUSS_PX, canvasW, roomAreaH);
+      }
+
+      // ======================================================================
+      // FOREGROUND METRIC GRID, TOP TRUSS, SPEAKERS & OPTIONAL MIC PROBE
+      // ======================================================================
+      function renderRoomOverlays() {
+        roomCtx.save();
+
+        // 1. Metric Grid (2.0 m minor lines, 5.0 m major lines)
+        for (let mx = -14; mx <= 14; mx += 2) {
+          const isMajor = mx % 5 === 0;
+          const p = worldToCanvas(mx, 0);
+          roomCtx.strokeStyle = isMajor ? 'rgba(241, 245, 249, 0.16)' : 'rgba(241, 245, 249, 0.05)';
+          roomCtx.lineWidth = isMajor ? 1.1 : 0.75;
+          roomCtx.beginPath();
+          roomCtx.moveTo(p.x, TOP_TRUSS_PX);
+          roomCtx.lineTo(p.x, canvasH);
+          roomCtx.stroke();
+
+          if (isMajor) {
+            roomCtx.font = '700 10px ui-monospace, SFMono-Regular, monospace';
+            roomCtx.fillStyle = mx === 0 ? 'rgba(56, 189, 248, 0.85)' : 'rgba(226, 232, 240, 0.72)';
+            roomCtx.textAlign = 'center';
+            const label = mx === 0 ? '0.0m' : `${mx > 0 ? '+' : ''}${mx}m`;
+            roomCtx.fillText(label, p.x, TOP_TRUSS_PX + 14);
+          }
+        }
+
+        const maxDepthGrid = Math.floor(roomDepthM);
+        for (let my = 2; my <= maxDepthGrid; my += 2) {
+          const isMajor = my % 5 === 0;
+          const p = worldToCanvas(0, my);
+          roomCtx.strokeStyle = isMajor ? 'rgba(241, 245, 249, 0.16)' : 'rgba(241, 245, 249, 0.05)';
+          roomCtx.lineWidth = isMajor ? 1.1 : 0.75;
+          roomCtx.beginPath();
+          roomCtx.moveTo(0, p.y);
+          roomCtx.lineTo(canvasW, p.y);
+          roomCtx.stroke();
+
+          if (isMajor) {
+            roomCtx.font = '700 10px ui-monospace, SFMono-Regular, monospace';
+            roomCtx.fillStyle = 'rgba(226, 232, 240, 0.72)';
+            roomCtx.textAlign = 'left';
+            roomCtx.fillText(`${my}m`, 8, p.y - 4);
+          }
+        }
+
+        // 2. Top Acoustic Mounting Truss (Y = 0.0 m)
+        roomCtx.fillStyle = '#0c121d';
+        roomCtx.fillRect(0, 0, canvasW, TOP_TRUSS_PX);
+
+        roomCtx.strokeStyle = '#334155';
+        roomCtx.lineWidth = 2;
+        roomCtx.beginPath();
+        roomCtx.moveTo(0, TOP_TRUSS_PX);
+        roomCtx.lineTo(canvasW, TOP_TRUSS_PX);
+        roomCtx.stroke();
+
+        // Subtle truss lattice lines
+        roomCtx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+        roomCtx.lineWidth = 1;
+        for (let tx = 0; tx < canvasW; tx += 16) {
+          roomCtx.beginPath();
+          roomCtx.moveTo(tx, 3);
+          roomCtx.lineTo(tx + 12, TOP_TRUSS_PX - 3);
+          roomCtx.stroke();
+        }
+
+        // 3. Speaker Separation Readout (d = 6.0 m) along top truss
+        const posA = worldToCanvas(state.speakerAX, 0);
+        const posB = worldToCanvas(state.speakerBX, 0);
+
+        roomCtx.strokeStyle = 'rgba(245, 158, 11, 0.6)';
+        roomCtx.setLineDash([4, 3]);
+        roomCtx.lineWidth = 1.4;
+        roomCtx.beginPath();
+        roomCtx.moveTo(posA.x, 14);
+        roomCtx.lineTo(posB.x, 14);
+        roomCtx.stroke();
+        roomCtx.setLineDash([]);
+
+        const sepMeters = Math.abs(state.speakerBX - state.speakerAX);
+        roomCtx.font = '700 10.5px ui-monospace, SFMono-Regular, monospace';
+        roomCtx.fillStyle = '#fde68a';
+        roomCtx.textAlign = 'center';
+        roomCtx.fillText(`d = ${sepMeters.toFixed(1)} m`, (posA.x + posB.x) * 0.5, 11);
+
+        // 4. Optional Room Microphone Probe & Dashed Acoustic Paths (r_A, r_B)
+        if (state.micEnabled) {
+          const posM = worldToCanvas(state.micX, state.micY);
+
+          // Path r_A
+          roomCtx.setLineDash([5, 5]);
+          roomCtx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+          roomCtx.lineWidth = 1.5;
+          roomCtx.beginPath();
+          roomCtx.moveTo(posA.x, TOP_TRUSS_PX + 11);
+          roomCtx.lineTo(posM.x, posM.y);
+          roomCtx.stroke();
+
+          roomCtx.font = '700 10px ui-monospace, SFMono-Regular, monospace';
+          roomCtx.fillStyle = '#7dd3fc';
+          roomCtx.fillText(`rA=${state.rA.toFixed(1)}m`, (posA.x + posM.x) * 0.5 - 24, (TOP_TRUSS_PX + posM.y) * 0.5);
+
+          // Path r_B
+          roomCtx.strokeStyle = 'rgba(244, 63, 94, 0.72)';
+          roomCtx.beginPath();
+          roomCtx.moveTo(posB.x, TOP_TRUSS_PX + 11);
+          roomCtx.lineTo(posM.x, posM.y);
+          roomCtx.stroke();
+
+          roomCtx.fillStyle = '#fda4af';
+          roomCtx.fillText(`rB=${state.rB.toFixed(1)}m`, (posB.x + posM.x) * 0.5 + 24, (TOP_TRUSS_PX + posM.y) * 0.5);
+
+          roomCtx.setLineDash([]);
+          drawMicProbe(posM.x, posM.y);
+        }
+
+        // 5. Speakers A & B (BOTH ALWAYS ACTIVE in visualization & room simulation)
+        drawDownwardSpeaker(
+          posA.x,
+          TOP_TRUSS_PX,
+          'A',
+          state.speakerAX,
+          '#38bdf8',
+          state.dragging === 'A' || state.hovering === 'A',
+          false
+        );
+
+        drawDownwardSpeaker(
+          posB.x,
+          TOP_TRUSS_PX,
+          'B',
+          state.speakerBX,
+          '#f43f5e',
+          state.dragging === 'B' || state.hovering === 'B',
+          state.physRightMuted
+        );
+
+        // 6. 5.0 m Architectural Scale Bar (Bottom-Left)
+        drawScaleBar();
+
+        roomCtx.restore();
+      }
+
+      function drawDownwardSpeaker(x, trussY, label, posM, color, isHighlighted, showPhysMuteBadge) {
+        roomCtx.save();
+
+        if (isHighlighted) {
+          roomCtx.strokeStyle = '#ffffff';
+          roomCtx.lineWidth = 2;
+          roomCtx.strokeRect(x - 20, trussY - 14, 40, 30);
+        }
+
+        // Speaker enclosure mounted on truss
+        roomCtx.fillStyle = '#0f172a';
+        roomCtx.strokeStyle = color;
+        roomCtx.lineWidth = 2.2;
+        roomCtx.beginPath();
+        roomCtx.roundRect(x - 16, trussY - 11, 32, 16, 4);
+        roomCtx.fill();
+        roomCtx.stroke();
+
+        // Downward-facing acoustic waveguide horn
+        roomCtx.fillStyle = color;
+        roomCtx.beginPath();
+        roomCtx.moveTo(x - 11, trussY + 5);
+        roomCtx.lineTo(x + 11, trussY + 5);
+        roomCtx.lineTo(x + 15, trussY + 12);
+        roomCtx.lineTo(x - 15, trussY + 12);
+        roomCtx.closePath();
+        roomCtx.fill();
+
+        // Speaker ID & X coordinate
+        roomCtx.font = '700 10px ui-monospace, SFMono-Regular, monospace';
+        roomCtx.fillStyle = '#f8fafc';
+        roomCtx.textAlign = 'center';
+        roomCtx.fillText(`SPK ${label}`, x, trussY + 1);
+
+        roomCtx.font = '700 9.5px ui-monospace, SFMono-Regular, monospace';
+        roomCtx.fillStyle = color;
+        roomCtx.fillText(`${posM >= 0 ? '+' : ''}${posM.toFixed(1)}m`, x, trussY - 15);
+
+        // Subtle 'PHYS. R-CH MUTED' status badge near Speaker B when physical mute is ON
+        if (showPhysMuteBadge) {
+          const badgeW = 114;
+          const badgeH = 16;
+          const bx = Math.min(canvasW - badgeW - 104, Math.max(8, x - badgeW * 0.5));
+          const by = trussY + 18;
+
+          roomCtx.fillStyle = 'rgba(16, 23, 34, 0.9)';
+          roomCtx.strokeStyle = 'rgba(245, 158, 11, 0.8)';
+          roomCtx.lineWidth = 1.2;
+          roomCtx.beginPath();
+          roomCtx.roundRect(bx, by, badgeW, badgeH, 4);
+          roomCtx.fill();
+          roomCtx.stroke();
+
+          roomCtx.font = '700 9px ui-monospace, SFMono-Regular, monospace';
+          roomCtx.fillStyle = '#fbbf24';
+          roomCtx.textAlign = 'center';
+          roomCtx.fillText('PHYS. R-CH MUTED', bx + badgeW * 0.5, by + 11);
+        }
+
+        roomCtx.restore();
+      }
+
+      function drawMicProbe(x, y) {
+        const isHighlighted = state.dragging === 'MIC' || state.hovering === 'MIC';
+        const norm = Math.max(0, Math.min(1, (state.micLevelDb - SCALE_MIN_DB) / 36.0));
+
+        // Level halo
+        const aura = roomCtx.createRadialGradient(x, y, 4, x, y, 24 + norm * 14);
+        aura.addColorStop(0, `rgba(245, 158, 11, ${0.24 + norm * 0.48})`);
+        aura.addColorStop(1, 'rgba(245, 158, 11, 0)');
+        roomCtx.fillStyle = aura;
+        roomCtx.beginPath();
+        roomCtx.arc(x, y, 24 + norm * 14, 0, Math.PI * 2);
+        roomCtx.fill();
+
+        // Outer badge ring
+        roomCtx.fillStyle = '#090d14';
+        roomCtx.strokeStyle = isHighlighted ? '#ffffff' : '#f59e0b';
+        roomCtx.lineWidth = isHighlighted ? 2.5 : 2;
+        roomCtx.beginPath();
+        roomCtx.arc(x, y, 15, 0, Math.PI * 2);
+        roomCtx.fill();
+        roomCtx.stroke();
+
+        // Microphone capsule glyph
+        roomCtx.fillStyle = '#f59e0b';
+        roomCtx.strokeStyle = '#f59e0b';
+        roomCtx.lineWidth = 1.6;
+        roomCtx.beginPath();
+        roomCtx.roundRect(x - 3, y - 7, 6, 9, 3);
+        roomCtx.fill();
+
+        roomCtx.beginPath();
+        roomCtx.arc(x, y - 1.5, 5.5, 0.1 * Math.PI, 0.9 * Math.PI);
+        roomCtx.stroke();
+
+        roomCtx.beginPath();
+        roomCtx.moveTo(x, y + 4);
+        roomCtx.lineTo(x, y + 7.5);
+        roomCtx.moveTo(x - 3.5, y + 7.5);
+        roomCtx.lineTo(x + 3.5, y + 7.5);
+        roomCtx.stroke();
+
+        // Live Mic dB label
+        roomCtx.font = '700 10.5px ui-monospace, SFMono-Regular, monospace';
+        roomCtx.fillStyle = '#fef3c7';
+        roomCtx.textAlign = 'center';
+        roomCtx.fillText(`MIC ${state.micLevelDb.toFixed(1)} dB`, x, y + 27);
+      }
+
+      function drawScaleBar() {
+        const barPx = pxPerMeter * 5.0; // 5.0 m true scale
+        const x0 = 14;
+        const y0 = canvasH - 16;
+
+        roomCtx.save();
+        roomCtx.fillStyle = 'rgba(16, 23, 34, 0.82)';
+        roomCtx.strokeStyle = 'rgba(30, 41, 59, 0.9)';
+        roomCtx.lineWidth = 1;
+        roomCtx.beginPath();
+        roomCtx.roundRect(x0 - 6, y0 - 18, barPx + 12, 25, 5);
+        roomCtx.fill();
+        roomCtx.stroke();
+
+        roomCtx.strokeStyle = '#f1f5f9';
+        roomCtx.lineWidth = 2;
+        roomCtx.beginPath();
+        roomCtx.moveTo(x0, y0 - 4);
+        roomCtx.lineTo(x0, y0 + 2);
+        roomCtx.moveTo(x0, y0 - 1);
+        roomCtx.lineTo(x0 + barPx, y0 - 1);
+        roomCtx.moveTo(x0 + barPx, y0 - 4);
+        roomCtx.lineTo(x0 + barPx, y0 + 2);
+        roomCtx.stroke();
+
+        roomCtx.font = '700 9.5px ui-monospace, SFMono-Regular, monospace';
+        roomCtx.fillStyle = '#f1f5f9';
+        roomCtx.textAlign = 'center';
+        roomCtx.fillText('5.0 m SCALE (30.0 m WIDTH)', x0 + barPx * 0.5, y0 - 6);
+        roomCtx.restore();
+      }
+
+      // ======================================================================
+      // COMPACT LIVE 3-TRACE OSCILLOSCOPE
+      // ======================================================================
+      function renderOscilloscope() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = scopeCanvas.width / dpr;
+        const h = scopeCanvas.height / dpr;
+        const midY = h * 0.5;
+
+        scopeCtx.clearRect(0, 0, w, h);
+
+        // Zero center line
+        scopeCtx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+        scopeCtx.lineWidth = 1;
+        scopeCtx.beginPath();
+        scopeCtx.moveTo(0, midY);
+        scopeCtx.lineTo(w, midY);
+        scopeCtx.stroke();
+
+        const lambda = SPEED_OF_SOUND / state.frequency;
+        const k = (2.0 * Math.PI) / lambda;
+        const srcScale = Math.pow(10.0, state.sourceLevelDb / 32.0);
+
+        const aA = Math.min(0.65, singleSourceAmp(state.rA) * 1.15) * srcScale;
+        const aB = Math.min(0.65, singleSourceAmp(state.rB) * 1.15) * srcScale;
+
+        const phaseA = k * state.rA - state.simTime * 11.0;
+        const phaseB = k * state.rB - state.simTime * 11.0;
+
+        const cycles = 3.0;
+        const ampPx = h * 0.36;
+
+        // Wave A (Cyan)
+        scopeCtx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+        scopeCtx.lineWidth = 1.25;
+        scopeCtx.beginPath();
+        for (let x = 0; x <= w; x += 2) {
+          const theta = (x / w) * cycles * Math.PI * 2;
+          const y = midY - Math.sin(theta - phaseA) * aA * ampPx;
+          if (x === 0) scopeCtx.moveTo(x, y);
+          else scopeCtx.lineTo(x, y);
+        }
+        scopeCtx.stroke();
+
+        // Wave B (Rose)
+        scopeCtx.strokeStyle = 'rgba(244, 63, 94, 0.72)';
+        scopeCtx.lineWidth = 1.25;
+        scopeCtx.beginPath();
+        for (let x = 0; x <= w; x += 2) {
+          const theta = (x / w) * cycles * Math.PI * 2;
+          const y = midY - Math.sin(theta - phaseB) * aB * ampPx;
+          if (x === 0) scopeCtx.moveTo(x, y);
+          else scopeCtx.lineTo(x, y);
+        }
+        scopeCtx.stroke();
+
+        // Resultant Combined Waveform (Amber)
+        scopeCtx.strokeStyle = '#f59e0b';
+        scopeCtx.lineWidth = 2.0;
+        scopeCtx.beginPath();
+        for (let x = 0; x <= w; x += 2) {
+          const theta = (x / w) * cycles * Math.PI * 2;
+          const yA = Math.sin(theta - phaseA) * aA;
+          const yB = Math.sin(theta - phaseB) * aB;
+          const y = midY - (yA + yB) * ampPx;
+          if (x === 0) scopeCtx.moveTo(x, y);
+          else scopeCtx.lineTo(x, y);
+        }
+        scopeCtx.stroke();
+      }
+
+      // ======================================================================
+      // CANVAS POINTER & TOUCH INTERACTION (DRAG SPEAKERS A/B & OPTIONAL MIC)
+      // ======================================================================
+      function getPointerCoords(evt) {
+        const rect = roomCanvas.getBoundingClientRect();
+        const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+        const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+        return {
+          x: clientX - rect.left,
+          y: clientY - rect.top
+        };
+      }
+
+      function hitTest(cx, cy) {
+        if (state.micEnabled) {
+          const posM = worldToCanvas(state.micX, state.micY);
+          if (Math.hypot(cx - posM.x, cy - posM.y) <= 25) return 'MIC';
+        }
+
+        const posA = worldToCanvas(state.speakerAX, 0);
+        const posB = worldToCanvas(state.speakerBX, 0);
+        const dA = Math.hypot(cx - posA.x, cy - TOP_TRUSS_PX);
+        const dB = Math.hypot(cx - posB.x, cy - TOP_TRUSS_PX);
+
+        if (dA <= 28 && dA <= dB) return 'A';
+        if (dB <= 28) return 'B';
+        return null;
+      }
+
+      function onDown(evt) {
+        const pt = getPointerCoords(evt);
+        const hit = hitTest(pt.x, pt.y);
+        if (hit) {
+          state.dragging = hit;
+          roomCanvas.style.cursor = 'grabbing';
+          evt.preventDefault();
+        }
+      }
+
+      function onMove(evt) {
+        const pt = getPointerCoords(evt);
+        if (!state.dragging) {
+          const hover = hitTest(pt.x, pt.y);
+          state.hovering = hover;
+          roomCanvas.style.cursor = hover ? 'grab' : 'default';
+          return;
+        }
+
+        evt.preventDefault();
+        const wPt = canvasToWorld(pt.x, pt.y);
+
+        if (state.dragging === 'A') {
+          state.speakerAX = Math.max(-14.0, Math.min(14.0, wPt.x));
+        } else if (state.dragging === 'B') {
+          state.speakerBX = Math.max(-14.0, Math.min(14.0, wPt.x));
+        } else if (state.dragging === 'MIC' && state.micEnabled) {
+          state.micX = Math.max(-14.2, Math.min(14.2, wPt.x));
+          state.micY = Math.max(0.5, Math.min(roomDepthM - 0.6, wPt.y));
+        }
+      }
+
+      function onUp() {
+        state.dragging = null;
+        roomCanvas.style.cursor = state.hovering ? 'grab' : 'default';
+      }
+
+      roomCanvas.addEventListener('mousedown', onDown);
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+
+      roomCanvas.addEventListener('touchstart', onDown, { passive: false });
+      window.addEventListener('touchmove', onMove, { passive: false });
+      window.addEventListener('touchend', onUp);
+
+      // ======================================================================
+      // SIDEBAR EVENT WIRING
+      // ======================================================================
+      audioToggleBtn.addEventListener('click', toggleAudioOutput);
+
+      physMuteBtn.addEventListener('click', () => {
+        state.physRightMuted = !state.physRightMuted;
+        physMuteBtn.classList.toggle('active', state.physRightMuted);
+        physMuteStateText.textContent = state.physRightMuted ? 'ON (L ONLY)' : 'OFF (L+R)';
+        routingStatusBadge.textContent = state.physRightMuted ? 'LEFT CH ONLY' : 'STEREO L+R';
+        routingStatusBadge.style.color = state.physRightMuted ? '#f59e0b' : '#38bdf8';
+        syncWebAudioGains(true);
+      });
+
+      srcLevelSlider.addEventListener('input', (e) => {
+        state.sourceLevelDb = parseInt(e.target.value, 10);
+      });
+
+      freqSlider.addEventListener('input', (e) => {
+        state.frequency = parseInt(e.target.value, 10);
+      });
+
+      presetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.frequency = parseInt(btn.dataset.freq, 10);
+          freqSlider.value = state.frequency;
+        });
+      });
+
+      modeIntensityBtn.addEventListener('click', () => {
+        state.mode = 'intensity';
+        modeIntensityBtn.classList.add('active');
+        modeWaveBtn.classList.remove('active');
+        vLegendTitle.innerHTML = 'REL. LEVEL<br/>(6 dB STEP)';
+        vGradientBar.classList.remove('wave-mode');
+        vTicksCol.innerHTML = `
+          <span class="v-tick-max">0 dB MAX</span>
+          <span>-6 dB</span>
+          <span>-12 dB</span>
+          <span>-18 dB</span>
+          <span>-24 dB</span>
+          <span>-30 dB</span>
+          <span>-36 dB</span>
+        `;
+      });
+
+      modeWaveBtn.addEventListener('click', () => {
+        state.mode = 'wavefronts';
+        modeWaveBtn.classList.add('active');
+        modeIntensityBtn.classList.remove('active');
+        vLegendTitle.innerHTML = 'WAVE<br/>PRESSURE';
+        vGradientBar.classList.add('wave-mode');
+        vTicksCol.innerHTML = `
+          <span class="v-tick-max">+P Peak</span>
+          <span>+0.5 P</span>
+          <span>Node (0)</span>
+          <span>-0.5 P</span>
+          <span>-P Peak</span>
+        `;
+      });
+
+      micToggleBtn.addEventListener('click', () => {
+        state.micEnabled = !state.micEnabled;
+        micToggleBtn.classList.toggle('active', state.micEnabled);
+        micToggleBtn.textContent = state.micEnabled ? 'MIC: ON' : 'MIC: OFF';
+        snapNullBtn.disabled = !state.micEnabled;
+
+        if (state.micEnabled) {
+          micOffBanner.style.display = 'none';
+          micTelemetryGrid.style.display = 'grid';
+          clampWorldPositions();
+        } else {
+          micOffBanner.style.display = 'block';
+          micTelemetryGrid.style.display = 'none';
+          if (state.dragging === 'MIC') state.dragging = null;
+        }
+      });
+
+      snapNullBtn.addEventListener('click', snapMicToNull);
+
+      window.addEventListener('resize', handleResize);
+
+      // ======================================================================
+      // 60 FPS MAIN LOOP
+      // ======================================================================
+      let prevTimestamp = performance.now();
+
+      function animate(now) {
+        const dt = Math.min(0.05, (now - prevTimestamp) / 1000);
+        prevTimestamp = now;
+        state.simTime += dt;
+
+        updateSimulationReadouts();
+        renderAcousticField();
+        renderRoomOverlays();
+        renderOscilloscope();
+
+        requestAnimationFrame(animate);
+      }
+
+      window.onload = function () {
+        handleResize();
+        updateSimulationReadouts();
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>
